@@ -1,6 +1,6 @@
 # Likelihood-rat: technology stack
 
-A summary of how Likelihood-rat is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was deployed (11 December 2026). Live site: https://jb11.org/likelihood-rat/. Source code: https://github.com/john6938/likelihood-rat.
+A summary of how Likelihood-rat is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was last deployed (12 December 2026). Live site: https://jb11.org/likelihood-rat/. Source code: https://github.com/john6938/likelihood-rat.
 
 ## 1. Architecture in brief
 
@@ -18,7 +18,7 @@ The application has three layers:
 |---|---|---|
 | Knowledge base and rules | The 12 methodological decisions, their options, explanations, formulas and references; 26 compatibility rules | `src/kb/`, `src/rules/` |
 | Computation engine | Pure functions for the statistics; one function that runs a whole configured system | `src/compute/`, `src/engine/` |
-| Interface | State store, eight synchronised views, dialogs, charts | `src/app/`, `src/views/`, `src/ui/` |
+| Interface | State store, five-step workflow, eight synchronised views, dialogs, charts | `src/app/`, `src/views/`, `src/ui/` |
 
 The computation runs in a **Web Worker** (a background thread), so the interface stays responsive during a run. The worker receives the configuration and the data, reports progress, and returns the full result. A newer change to the configuration cancels an older run.
 
@@ -103,11 +103,11 @@ Each statistical function is tested against values computed independently in Pyt
 | Poisson log-probability | SciPy |
 | Cllr and Cllr min | NumPy implementation of the published formulas |
 
-The test suite (Vitest) has 88 tests in four files:
+The test suite (Vitest) has 93 tests in four files:
 - **statistical functions** against the reference values;
 - **end-to-end runs** of the executable presets on the Enron corpus and on simulated data. These check reproducibility, author-disjoint splits, detection of leakage, pooled known material and closed-set attribution;
 - **the knowledge base and rules**: every option has a lay and a technical explanation and cites only references that exist;
-- **the state store**: history, undo and redo, and that results go stale.
+- **the state store**: history, undo and redo, results going stale, the workflow steps, and reading files and saved workspaces from earlier versions of the tool.
 
 The deployed application was also checked end to end in a headless browser.
 
@@ -131,7 +131,8 @@ Parsing happens entirely in the browser.
 
 ## 7. Interface and visualisation
 
-- **Eight synchronised views** of the same configured system: Decision, Pipeline, Linguistic, Mathematical, Statistical, Evaluation, Forensic and Implementation. Any two can be shown side by side, and a Compare mode sets two configurations against each other.
+- **A five-step workflow**, shown as a numbered strip under the title bar: 1 Start (a published, conventional or blank configuration), 2 Data (data mode, corpus, validation split and case), 3 Decisions (the twelve decisions, with compatibility feedback), 4 Results (Evaluation and Forensic views) and 5 Explore (the remaining views, Compare and Export). Each step shows its state and only its own views; a welcome screen on the first visit offers three ways in.
+- **Eight synchronised views** of the same configured system, grouped by step: Decision, Pipeline, Linguistic, Mathematical, Statistical, Evaluation, Forensic and Implementation. Any two can be shown side by side, and a Compare mode sets two configurations against each other.
 - **Charts** are hand-written SVG, with no charting library. Each chart has:
   - a badge showing its data mode (Illustrative, Simulated or Empirical);
   - a caption;
@@ -152,7 +153,7 @@ Parsing happens entirely in the browser.
 ## 8. Build and deployment
 
 - `npm run build` type-checks the code, then produces a static `dist/` folder: 67 files, 7.1 MB in total, most of it fonts and the corpus.
-- The main script is 577 kB (185 kB compressed), the worker script 78 kB, and the stylesheet 61 kB.
+- The main script is 586 kB (187 kB compressed), the worker script 78 kB, and the stylesheet 66 kB.
 - File names carry content hashes, so browsers never use an outdated file.
 - Vite's relative base path (`./`) lets the build run from any folder.
 - **Hosting:** an Apache web server (GoDaddy shared hosting), in the folder `public_html/likelihood-rat/`, uploaded by FTPS (FTP over TLS).
@@ -161,6 +162,6 @@ Parsing happens entirely in the browser.
 
 ## 9. Suggested description for a paper
 
-> Likelihood-rat is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/likelihood-rat/ and its source code at https://github.com/john6938/likelihood-rat.
+> Likelihood-rat is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It guides users through five steps (choosing a starting point, choosing the data, making twelve methodological decisions, inspecting the results, and exploring the system from eight perspectives), with compatibility feedback at each decision. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/likelihood-rat/ and its source code at https://github.com/john6938/likelihood-rat.
 
 Adjust the version numbers if the software is updated before submission. `package.json` and `package-lock.json` record the exact versions used to build any given release.
