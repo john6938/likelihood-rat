@@ -137,7 +137,7 @@ export function generatePipeline(c: Config): Pipeline {
     const fType: DataType = a === 'hybrid' ? 'counts' : reprOut;
     link(fSrc('train'), 'train:bg', fType);
     for (const lane of ['cal', 'test', 'case'] as Lane[]) {
-      add({ id: `${lane}:fmodel`, lane, col: 5, sub: subF, kind: 'process', label: fModel ? `${name('modelling', fModel)} LR` : 'Probability model not chosen',
+      add({ id: `${lane}:fmodel`, lane, col: 5, sub: subF, kind: 'process', label: fModel ? `${name('modelling', fModel)} LR` : 'Feature-level model not chosen',
         sub_label: lane === 'case' ? 'Case comparison' : 'Pairwise comparisons', decisions: ['modelling', 'architecture'], options: fModel ? [fModel] : [],
         status: statusOf(c, 'modelling', fModel ? [fModel] : []), inType: 'counts', outType: 'uncalibrated-llr', params: { ...c.decisions.modelling.params },
         description: 'For each pair (questioned, known): ln LR = Σ_j [q_j ln(λ_j/μ_j) − n_j(λ_j − μ_j)], with λ from the known text and μ from the population.',
@@ -149,7 +149,7 @@ export function generatePipeline(c: Config): Pipeline {
   }
   if (useS) {
     for (const lane of ['cal', 'test', 'case'] as Lane[]) {
-      add({ id: `${lane}:score`, lane, col: 5, sub: subS, kind: 'process', label: sFn ? name('modelling', sFn) : 'Comparison function not chosen',
+      add({ id: `${lane}:score`, lane, col: 5, sub: subS, kind: 'process', label: sFn ? name('modelling', sFn) : 'Comparison scoring not chosen',
         sub_label: lane === 'case' ? 'Case score' : 'Pairwise scores', decisions: ['modelling', 'architecture'], options: sFn ? [sFn] : [],
         status: statusOf(c, 'modelling', sFn ? [sFn] : []), inType: 'real-vectors', outType: 'scores',
         description: lane === 'case' ? 'One score for the questioned–known pair.' : 'Scores for every same-author pair and a seeded sample of different-author pairs.',

@@ -28,15 +28,15 @@ export const RULES: Rule[] = [
   },
   {
     id: 'architecture-model-match',
-    description: 'Each architecture needs the matching kind of model: a probability model (feature-based), a comparison function (score-based), or one of each (hybrid).',
+    description: 'Each architecture needs the matching kind of model: feature-level modelling (feature-based), comparison scoring (score-based), or one of each (hybrid).',
     check: (c) => {
       const a = arch(c), m = sel(c, 'modelling');
       if (!a || !m.length) return null;
       const nF = m.filter((x) => featureModels.includes(x)).length, nS = m.filter((x) => scoreFns.includes(x)).length;
       const out: Finding[] = [];
-      if ((a === 'feature' || a === 'hybrid') && nF === 0) out.push({ rule: 'architecture-model-match', severity: 'hard', decisions: ['modelling', 'architecture'], title: 'No probability model selected', message: 'A feature-based or hybrid system needs a probability model of the features.', suggestion: { decision: 'modelling', option: 'poisson', label: 'Add the Poisson model' } });
-      if ((a === 'score' || a === 'hybrid') && nS === 0) out.push({ rule: 'architecture-model-match', severity: 'hard', decisions: ['modelling', 'architecture'], title: 'No comparison function selected', message: 'A score-based or hybrid system needs a comparison function to produce scores.', suggestion: { decision: 'modelling', option: 'cosine', label: 'Add cosine similarity' } });
-      if (nF > 1 || nS > 1) out.push({ rule: 'architecture-model-match', severity: 'hard', decisions: ['modelling'], title: 'More than one model of the same kind', message: 'Choose at most one probability model and one comparison function. To combine more, compare configurations instead.' });
+      if ((a === 'feature' || a === 'hybrid') && nF === 0) out.push({ rule: 'architecture-model-match', severity: 'hard', decisions: ['modelling', 'architecture'], title: 'No feature-level model selected', message: 'A feature-based or hybrid system needs a feature-level model: a probability model of the features.', suggestion: { decision: 'modelling', option: 'poisson', label: 'Add the Poisson model' } });
+      if ((a === 'score' || a === 'hybrid') && nS === 0) out.push({ rule: 'architecture-model-match', severity: 'hard', decisions: ['modelling', 'architecture'], title: 'No comparison scoring selected', message: 'A score-based or hybrid system needs a comparison scoring method to produce scores.', suggestion: { decision: 'modelling', option: 'cosine', label: 'Add cosine similarity' } });
+      if (nF > 1 || nS > 1) out.push({ rule: 'architecture-model-match', severity: 'hard', decisions: ['modelling'], title: 'More than one model of the same kind', message: 'Choose at most one feature-level model and one comparison scoring method. To combine more, compare configurations instead.' });
       return out;
     },
   },

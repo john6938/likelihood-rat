@@ -133,9 +133,9 @@ How numbers become likelihood ratios.
 
 *How should features or scores be modelled?* — required, one or more options.
 
-**Lay.** For a feature-based system, choose a probability model of the feature counts. For a score-based system, choose how to measure similarity.
+**Lay.** For a feature-based system, choose how the feature counts themselves are modelled (feature-level modelling). For a score-based system, choose how two texts are compared to give one score (comparison scoring).
 
-**Technical.** Feature-based and score-based systems need different kinds of model; a hybrid needs one of each. Choose one option per group: probability model (feature-based) and comparison function (score-based).
+**Technical.** Feature-based and score-based systems need different kinds of model; a hybrid needs one of each. Choose one option per group: feature-level modelling (feature-based) and comparison scoring (score-based). Score-based systems are probabilistic too: the probability model is of the score, not the features, and is chosen in decision 9 (LR estimation), e.g. a kernel or Gaussian density of the scores under Hp and Hd.
 
 | Option | Status | Summary |
 |---|---|---|

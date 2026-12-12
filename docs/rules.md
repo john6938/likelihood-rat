@@ -7,7 +7,7 @@ Severity: **hard** = invalid, blocks execution; **soft** = questionable, needs j
 | Rule | Description |
 |---|---|
 | `poisson-needs-counts` | A Poisson model requires non-negative integer counts. (In a hybrid system the Poisson branch reads raw counts directly; the representation applies to the score branch.) |
-| `architecture-model-match` | Each architecture needs the matching kind of model: a probability model (feature-based), a comparison function (score-based), or one of each (hybrid). |
+| `architecture-model-match` | Each architecture needs the matching kind of model: feature-level modelling (feature-based), comparison scoring (score-based), or one of each (hybrid). |
 | `score-is-not-lr` | A similarity score cannot be used directly as a likelihood ratio. |
 | `hybrid-needs-fusion` | A hybrid system needs a fusion procedure. |
 | `categorical-not-lr` | A categorical identification is not an LR-based report. |
