@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** The store keeps every view synchronised: one configuration, history, and results that go stale. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { active, choose, derived, duplicate, newFromPreset, redo, result, setDataMode, state, undo } from '../src/app/store';
+import { active, choose, derived, duplicate, newFromPreset, redo, result, setDataMode, setStep, setView, state, stepOfView, STEPS, undo } from '../src/app/store';
 import { computationKey } from '../src/config/schema';
 import type { ExperimentResult } from '../src/engine/experiment';
 
@@ -10,6 +10,36 @@ describe('first visit', () => {
     expect(Object.values(active().decisions).every((d) => d.selected.length === 0)).toBe(true);
     expect(derived().assessment.complete).toBe(0);
     expect(state.overview).toBe(true);
+  });
+  it('opens on step 1 with a single view', () => {
+    expect(state.step).toBe('start');
+    expect(state.split).toBeNull();
+  });
+  it('replaces the untouched blank configuration when a preset is chosen', () => {
+    const blank = state.activeId;
+    newFromPreset('ishihara-score');
+    expect(state.configs).toHaveLength(1);
+    expect(state.activeId).not.toBe(blank);
+  });
+});
+
+describe('workflow steps', () => {
+  it('places every view in exactly one step, in workflow order', () => {
+    const all = STEPS.flatMap((s) => s.views);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toHaveLength(8);
+    expect(STEPS.map((s) => s.id)).toEqual(['start', 'data', 'decisions', 'results', 'explore']);
+  });
+  it('shows the first view of a step, and follows a view to its step', () => {
+    setStep('results');
+    expect(state.view).toBe('evaluation');
+    setView('pipeline');
+    expect(state.step).toBe('explore');
+    expect(stepOfView('forensic')).toBe('results');
+    setStep('data');
+    expect(state.view).toBe('pipeline'); // pages keep the last view for when the user returns
+    setStep('decisions');
+    expect(state.view).toBe('decision');
   });
 });
 

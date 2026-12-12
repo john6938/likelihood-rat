@@ -24,6 +24,17 @@ export const VIEWS: { id: ViewId; label: string; blurb: string }[] = [
   { id: 'implementation', label: 'Implementation', blurb: 'Algorithms, code and data structures.' },
 ];
 
+/** The workflow, in the order a user needs it. Each step shows its own views (Start and Data are pages). */
+export type StepId = 'start' | 'data' | 'decisions' | 'results' | 'explore';
+export const STEPS: { id: StepId; num: number; label: string; blurb: string; views: ViewId[] }[] = [
+  { id: 'start', num: 1, label: 'Start', blurb: 'Choose a starting point: a published system, a conventional one, or a blank configuration.', views: [] },
+  { id: 'data', num: 2, label: 'Data', blurb: 'Choose the data mode and the texts the system is built and tested on.', views: [] },
+  { id: 'decisions', num: 3, label: 'Decisions', blurb: 'Make the twelve methodological decisions, in four stages.', views: ['decision'] },
+  { id: 'results', num: 4, label: 'Results', blurb: 'How well the system performs, and what its LR for the case means.', views: ['evaluation', 'forensic'] },
+  { id: 'explore', num: 5, label: 'Explore', blurb: 'Look inside the system, compare it with another, and export it.', views: ['pipeline', 'linguistic', 'statistical', 'mathematical', 'implementation'] },
+];
+export const stepOfView = (v: ViewId): StepId => STEPS.find((s) => s.views.includes(v))?.id ?? 'decisions';
+
 export type Selection =
   | { kind: 'decision'; id: DecisionId; option?: string }
   | { kind: 'node'; id: string }
@@ -37,6 +48,8 @@ export interface State {
   activeId: string;
   past: Record<string, HistoryEntry[]>;
   future: Record<string, HistoryEntry[]>;
+  /** The current workflow step. */
+  step: StepId;
   view: ViewId;
   split: ViewId | null;
   decision: DecisionId;
@@ -60,7 +73,7 @@ export interface State {
 const first = emptyConfig('My LR system');
 export const state: State = {
   configs: [first], activeId: first.meta.id, past: {}, future: {},
-  view: 'decision', split: 'pipeline', decision: 'problem', overview: true, selection: { kind: 'decision', id: 'problem' },
+  step: 'start', view: 'decision', split: null, decision: 'problem', overview: true, selection: { kind: 'decision', id: 'problem' },
   compareWith: null, results: {}, running: null, runError: null,
   corpus: { status: 'idle', data: null }, upload: null, uploadNotes: [], customCase: null,
   savedAt: null, sidebarOpen: false, toast: null,
@@ -231,9 +244,23 @@ export function addConfig(c: Config, makeActive = true) {
   if (makeActive) switchTo(c.meta.id);
   persist(); notify(); scheduleRun();
 }
+/** True for an untouched blank configuration (as on a first visit): starting from a preset replaces it rather than adding another. */
+function pristine(c: Config) {
+  return !c.meta.presetId && !(state.past[c.meta.id]?.length) && Object.values(c.decisions).every((d) => !d.selected.length);
+}
+function addOrReplace(c: Config) {
+  const cur = active();
+  if (pristine(cur) && state.configs.length === 1) {
+    state.configs = [c]; delete state.past[cur.meta.id]; delete state.future[cur.meta.id]; delete state.results[cur.meta.id];
+    state.activeId = c.meta.id; persist(); notify(); scheduleRun();
+  } else addConfig(c);
+}
 /** A new configuration with no decisions made. */
-export function newBlank() { addConfig(emptyConfig('My LR system')); toast('Blank configuration created', 'Make each decision in the Decision view.'); }
-export function newFromPreset(id: string) { addConfig(configFromPreset(id)); toast('Configuration created', PRESETS.find((p) => p.id === id)?.name); }
+export function newBlank() {
+  if (pristine(active())) { toast('Blank configuration', 'Choose the data next, then make each decision.'); return; }
+  addConfig(emptyConfig('My LR system')); toast('Blank configuration created', 'Choose the data next, then make each decision.');
+}
+export function newFromPreset(id: string) { addOrReplace(configFromPreset(id)); toast('Configuration created', PRESETS.find((p) => p.id === id)?.name); }
 export function duplicate(id = state.activeId) {
   const src = state.configs.find((c) => c.meta.id === id)!;
   const c = cloneConfig(src);
@@ -262,18 +289,29 @@ export function switchTo(id: string) {
 }
 
 // ------------------------------------------------------------------ navigation and selection
-export function setView(v: ViewId) { state.view = v; if (state.split === v) state.split = null; persistUi(); notify(); }
+export function setView(v: ViewId) { state.view = v; state.step = stepOfView(v); state.compareWith = null; if (state.split === v) state.split = null; persistUi(); notify(); }
+/** Go to a workflow step, showing its first view unless one of its views is already shown. */
+export function setStep(s: StepId) {
+  const st = STEPS.find((x) => x.id === s)!;
+  state.step = s;
+  state.compareWith = null;
+  state.sidebarOpen = false;
+  if (st.views.length && !st.views.includes(state.view)) state.view = st.views[0];
+  if (state.split === state.view) state.split = null;
+  persistUi(); notify();
+  window.scrollTo({ top: 0 });
+}
 export function setSplit(v: ViewId | null) { state.split = v === state.view ? null : v; persistUi(); notify(); }
 export function setDecision(d: DecisionId) { state.decision = d; state.overview = false; state.selection = { kind: 'decision', id: d }; state.sidebarOpen = false; notify(); }
 /** Show the overview of all decisions in the Decision view. */
-export function showOverview() { state.overview = true; state.view = 'decision'; state.sidebarOpen = false; notify(); }
+export function showOverview() { state.overview = true; state.view = 'decision'; state.step = 'decisions'; state.sidebarOpen = false; notify(); }
 export function select(sel: Selection) {
   state.selection = sel;
   if (sel?.kind === 'decision') { state.decision = sel.id; state.overview = false; }
   if (sel?.kind === 'node') { const n = derived().pipeline.nodes.find((x) => x.id === sel.id); if (n?.decisions[0]) state.decision = n.decisions[0]; }
   notify();
 }
-export function setCompare(id: string | null) { state.compareWith = id; notify(); }
+export function setCompare(id: string | null) { state.compareWith = id; if (id !== null) state.step = 'explore'; notify(); }
 
 let toastTimer = 0;
 export function toast(title: string, body?: string) {
@@ -290,21 +328,24 @@ function persist() {
   saveTimer = window.setTimeout(saveNow, 400);
 }
 export function saveNow() {
-  const ok = saveWorkspace({ configs: state.configs, activeId: state.activeId, view: state.view, split: state.split });
+  const ok = saveWorkspace({ configs: state.configs, activeId: state.activeId, step: state.step, view: state.view, split: state.split });
   state.savedAt = ok ? new Date().toISOString() : null;
   notify();
   return ok;
 }
 const persistUi = persist;
 
-export function restoreWorkspace() {
+/** Restore the saved workspace. False on a first visit (nothing saved). */
+export function restoreWorkspace(): boolean {
   const w = loadWorkspace();
-  if (!w) return;
+  if (!w) return false;
   state.configs = w.configs;
   state.activeId = w.configs.some((c) => c.meta.id === w.activeId) ? w.activeId : w.configs[0].meta.id;
   state.view = (w.view as ViewId) ?? state.view;
   state.split = (w.split as ViewId | null) ?? null;
+  state.step = STEPS.some((s) => s.id === w.step) ? (w.step as StepId) : stepOfView(state.view);
   state.savedAt = w.savedAt ?? null;
+  return true;
 }
 
 // ------------------------------------------------------------------ running (wired up by src/app/runner.ts)

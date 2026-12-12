@@ -20,6 +20,7 @@ export interface SavedWorkspace {
   activeId: string;
   /** No longer used (explanation levels were removed); ignored when reading older saves. */
   level?: string;
+  step?: string;
   view?: string;
   split?: string | null;
 }

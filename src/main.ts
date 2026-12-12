@@ -7,11 +7,11 @@ import './styles.css';
 import { run } from './app/runner';
 import { loadBuiltinCorpus } from './corpus/builtin';
 import { active, redo, restoreWorkspace, scheduleRun, setRunHook, state, subscribe, undo, VIEWS, type ViewId } from './app/store';
-import { closeDialog, closeDrawer, ui } from './app/ui';
-import { renderDialog, renderDrawer } from './ui/dialogs';
+import { closeDialog, closeDrawer, openDialog, ui } from './app/ui';
+import { discardDataDraft, renderDialog, renderDrawer, WELCOMED_KEY } from './ui/dialogs';
 import { h, icon, replace } from './ui/dom';
 import { installTooltips } from './ui/tooltip';
-import { inspector, sidebar, tabs, topbar } from './ui/shell';
+import { dataPage, inspector, sidebar, startPage, stepNav, stepper, tabs, topbar } from './ui/shell';
 import { ctx, type ViewCtx } from './views/context';
 import { renderCompare } from './views/compare';
 import { renderDecision } from './views/decision';
@@ -50,14 +50,21 @@ const pane = (id: ViewId, c: ViewCtx, which: 'primary' | 'secondary') => {
 
 function build(): HTMLElement[] {
   const c = ctx();
-  const main = state.compareWith !== null
+  if (state.step !== 'data' && ui.dialog !== 'data') discardDataDraft();
+  const comparing = state.compareWith !== null;
+  const main = comparing
     ? h('main', { class: 'main', id: 'main' }, h('section', { class: 'pane', id: 'pane-compare', 'aria-label': 'Compare configurations' }, h('div', { class: 'pane-head' }, icon('compare', 18), h('h2', null, 'Compare configurations')), renderCompare()))
-    : h('main', { class: 'main', id: 'main' }, tabs(), inspector(),
-      h('div', { class: `panes ${state.split ? 'is-split' : ''}` }, pane(state.view, c, 'primary'), state.split ? pane(state.split, c, 'secondary') : null));
+    : state.step === 'start' ? h('main', { class: 'main', id: 'main' }, startPage())
+      : state.step === 'data' ? h('main', { class: 'main', id: 'main' }, dataPage())
+        : h('main', { class: 'main', id: 'main' }, tabs(), state.step === 'explore' ? inspector() : null,
+          h('div', { class: `panes ${state.split ? 'is-split' : ''}` }, pane(state.view, c, 'primary'), state.split ? pane(state.split, c, 'secondary') : null),
+          state.step === 'decisions' ? null : stepNav());
+  const withSidebar = state.step === 'decisions' && !comparing;
   return [
-    h('a', { class: 'skip', href: '#main' }, 'Skip to the views'),
+    h('a', { class: 'skip', href: '#main' }, 'Skip to the main content'),
     topbar(),
-    h('div', { class: 'layout' }, sidebar(), main, renderDrawer()),
+    stepper(),
+    h('div', { class: `layout ${withSidebar ? '' : 'no-side'}` }, withSidebar ? sidebar() : null, main, renderDrawer()),
     h('footer', { class: 'footer' },
       h('span', null, 'Likelihood-rat v0.1 · runs entirely in your browser; no text leaves this computer'),
       h('span', null, 'A teaching and research tool. Not validated for casework.')),
@@ -147,9 +154,12 @@ document.addEventListener('keydown', (e) => {
 // ------------------------------------------------------------------ start
 async function start() {
   installTooltips();
-  restoreWorkspace();
+  const returning = restoreWorkspace();
   setRunHook(() => void run());
   render();
+  let welcomed = false;
+  try { welcomed = !!localStorage.getItem(WELCOMED_KEY); localStorage.setItem(WELCOMED_KEY, '1'); } catch { /* storage blocked: show it */ }
+  if (!returning && !welcomed) openDialog('welcome');
   const splash = document.getElementById('splash');
   splash?.classList.add('done');
   setTimeout(() => splash?.remove(), 400);

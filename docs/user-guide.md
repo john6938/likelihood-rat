@@ -8,23 +8,37 @@ It runs entirely in your browser. Texts you upload or paste are held in memory o
 
 An LR answers one question: *how much more probable is the linguistic evidence if the same person wrote the questioned and known texts (Hp) than if someone else from a relevant population wrote it (Hd)?* An LR of 10 means the evidence is ten times more probable under Hp. It is **not** the probability that the suspect wrote the text: that would also need prior odds, which belong to the court. Building an LR system means making twelve methodological decisions, and every one of them changes the result.
 
+## Five steps
+
+The work is laid out in five numbered steps, in the order you need them. The strip under the title bar shows every step with its current state, highlights where you are, and marks the next step with **Next**. Click any step to go to it; each step also ends with buttons to the previous and next one.
+
+| Step | What you do there | Strip shows |
+|---|---|---|
+| 1. Start | Choose a starting point: a system based on published work, a conventional one, one with deliberate problems, or a blank configuration. Or carry on with the current one. | the configuration's name |
+| 2. Data | Choose the data mode (Illustrative, Simulated, Empirical), then the corpus, the validation split and the case (or the simulation settings). | the mode and corpus |
+| 3. Decisions | Make the twelve methodological decisions, with feedback at each one. | how many are made, and any conflicts |
+| 4. Results | The Evaluation view (how well the system performs) and the Forensic view (what the case LR means). | whether results are computing, up to date or out of date |
+| 5. Explore | The Pipeline, Linguistic, Mathematical, Statistical and Implementation views; Compare and Export. | |
+
+On a first visit a **welcome screen** offers three ways in: start from a published system (step 1), build your own step by step (step 2), or learn the concepts first in Illustrative mode (the decision overview). Skip it to go straight to step 1. Reopen it from Help (**?**).
+
 ## Screen layout
 
 - **Top bar**:
-  - the configuration menu (switch, new from a preset, duplicate, rename, history, import, delete);
-  - the data mode (Illustrative, Simulated, Empirical);
+  - the configuration menu (switch, new from a preset, duplicate, rename, history, import, export, compare, delete);
   - undo and redo;
-  - Compare, Data, Export and Save;
+  - Save;
   - the **?** help button.
-- **Left sidebar**: the twelve decisions in four coloured stages: Conceptualisation (yellow), Representation (orange), Computation (green) and Evaluation (blue). Each decision shows its status as an icon *and* text for screen readers:
+- **Step strip**: the five steps (above).
+- **Left sidebar** (step 3): the twelve decisions in four coloured stages: Conceptualisation (yellow), Representation (orange), Computation (green) and Evaluation (blue). The first required decision not yet made is marked **next**. Each decision shows its status as an icon *and* text for screen readers:
   - ✓ complete;
   - ⚠ caution;
   - ✕ incompatible;
   - ↻ needs review.
 - **Decision overview**: the Decision view opens on an overview of all twelve decisions, framed by the four stages. Each stage has a short description; each decision shows its question, what is chosen and its status, and links to its page. Return to the overview with **Overview of all decisions** at the top of the sidebar, the **All decisions** link above each decision, or **Overview** on decision 1.
 - **Explanations**: each decision shows a **Lay explanation** (plain language) and, below it, a **Technical explanation** (method, computation, formulas and sources). There is no level switch: both are always shown.
-- **View tabs**: eight views of the same system. Choose **+ view** in the selector next to the tabs to show two views side by side.
-- **Selected strip**: the current selection, with **Inspect in** links to the other views that show it.
+- **View tabs** (steps 4 and 5): the views that belong to the step. Choose **+ view** in the selector next to them to show any second view side by side, from any step.
+- **Selected strip** (step 5): the current selection, with **Inspect in** links to the other views that show it.
 - **Explanation drawer**: opens from the ⓘ button on any option and shows its full knowledge-base entry (lay and technical explanation, formula, assumptions, advantages, limitations), with references.
 - **Citations and the References page**: every author–year citation in the interface (for example “Ishihara (2017)”) is a link. It opens the References page (also in the footer of the sidebar) at that work, highlighted. The page lists every work in APA (7th edition) style, with a link to the work itself through its DOI where it has one, otherwise to the publisher or archive; “free copy” marks an openly available version.
 
@@ -33,26 +47,29 @@ An LR answers one question: *how much more probable is the linguistic evidence i
 | Mode | What you see | Badge |
 |---|---|---|
 | Illustrative | Invented numbers that explain a concept. Nothing is computed. | ILLUSTRATIVE |
-| Simulated | Results computed from synthetic authors generated under assumptions you set (Data → Simulation settings). | SIMULATED |
+| Simulated | Results computed from synthetic authors generated under assumptions you set (step 2, Data). | SIMULATED |
 | Empirical | Results computed from real texts (the built-in Enron corpus or your own) with the implemented methods. | EMPIRICAL |
 
 Every chart carries its badge. Theoretical illustrations inside an empirical view, such as the typicality heatmap, keep the ILLUSTRATIVE badge.
 
 ## Building a system
 
-1. A first visit starts with a blank configuration: no decisions made (0/3 in every stage), so nothing can run until each required decision is made. Work through the decisions from the overview, or start from a preset instead (configuration menu → New from a preset), for example the score-based system after Ishihara (2021). Published presets list their simplifications; **Blank configuration** in the same list starts again from scratch.
-2. Work through the decisions in the sidebar. Each option shows its implementation status:
+1. In step 1, choose a starting point. A first visit starts with a blank configuration: no decisions made, so nothing can run until each required decision is made. Starting from a preset, for example the score-based system after Ishihara (2021), replaces that untouched blank configuration rather than adding another. Published presets list their simplifications.
+2. In step 2, choose the data (see Data below).
+3. In step 3, work through the decisions in the sidebar, or with **Next decision** at the foot of each one. After decision 12, **Next: 4. Results** takes you to the results. Each option shows its implementation status:
    - **Executable**: implemented and tested.
    - **Simulation only**: runs on synthetic data only.
    - **Described only**: explained but not implemented. You can design a system that uses it, but you cannot run it.
-3. Read the feedback under the options:
+4. Read the feedback under the options:
    - **Incompatible** (red) blocks execution and usually offers a one-click fix.
    - **Caution** (amber) needs a justification: write one in *Add a justification*.
    - **Guidance** (blue) is information only.
    - "Compatible" does not mean valid: only validation shows whether a system works.
-4. When the system can be executed, results are computed automatically about half a second after each change. The status next to the tabs says *Computing*, *Results up to date*, *Results out of date* or *Not executable*. Out-of-date results are greyed and labelled; they are never shown as current.
+5. When the system can be executed, results are computed automatically about half a second after each change. The Results step in the strip, and the status next to the view tabs, say *Computing*, *Results up to date*, *Results out of date* or *Not runnable yet*. Out-of-date results are greyed and labelled; they are never shown as current.
 
 ## The eight views
+
+Decision is in step 3; Evaluation and Forensic in step 4; the rest in step 5.
 
 | View | Shows |
 |---|---|
@@ -67,7 +84,7 @@ Every chart carries its badge. Theoretical illustrations inside an empirical vie
 
 ## Data
 
-Open **Data** to:
+Step 2 (**Data**) is where you choose the data mode and then:
 - choose the corpus: built-in Enron, or your own (see below);
 - set the author split (default 70/20/10 for training, calibration and test) and the random seed (the same seed reproduces the same results);
 - set the maximum number of different-author pairs;
@@ -79,7 +96,7 @@ This choice applies to every comparison, not only the case: the calibration and 
 
 **Closed-set attribution** (decision 1) compares the questioned text with every test author, the candidates, each represented by one document or by all their other documents, as set here. The Forensic view ranks the candidates, with each one's LR against the population and its probability if the author is one of them and all were equally likely beforehand. The Evaluation view attributes every test document in turn and reports accuracy, log-loss and a confusion matrix. The probabilities are exact for a feature-based model with LRs used directly, and approximate otherwise.
 
-Nothing changes while you edit: press **Apply** to use the new settings, which then recompute and are recorded in the history (so they can be undone). **Discard** or closing the dialog drops the changes.
+Nothing changes while you edit: press **Apply** to use the new settings, which then recompute and are recorded in the history (so they can be undone). **Discard**, or leaving the step, drops the changes.
 
 **Uploading your own corpus.** Accepted:
 - a folder with one sub-folder per author holding `.txt` files;
@@ -96,7 +113,7 @@ Requirements and limits:
 
 ## Comparing systems
 
-Press **Compare**. Configuration A is the active one; choose B from the list. You see:
+Press **Compare** in step 5 (or **Compare with another…** in the configuration menu). Configuration A is the active one; choose B from the list. You see:
 - which decisions differ;
 - both pipelines with the differing components highlighted;
 - warnings and formulas that differ;
@@ -108,7 +125,7 @@ A banner lists any reason the figures are not directly comparable, such as diffe
 
 - **Save** stores all configurations in this browser. Changes are also saved automatically.
 - **History** (configuration menu) lists every change in this session. **Restore** returns to an earlier state, and the restore can itself be undone. Ctrl+Z and Ctrl+Y also undo and redo.
-- **Export**:
+- **Export** (step 5, or the configuration menu):
   - the configuration (JSON; reopens the system exactly);
   - all configurations;
   - a methods description (Markdown that separates *proposed*, *configured* and *executed*);

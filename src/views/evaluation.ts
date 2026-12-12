@@ -68,7 +68,9 @@ export function renderEvaluation(c: ViewCtx): HTMLElement {
     const fd = frame({ x: [-2.6, 2.6], y: [-2.6, 2.6], xLabel: 'False-alarm rate', yLabel: 'Miss rate', title: 'DET curve', height: 240,
       xTicks: [0.01, 0.05, 0.2, 0.5, 0.8].map(probit), yTicks: [0.01, 0.05, 0.2, 0.5, 0.8].map(probit),
       xFormat: (v) => pct(v), yFormat: (v) => pct(v) });
-    path(fd, roc.map((p) => [probit(p.fpr), probit(p.fnr)]), { stroke: '#f0f0f0' });
+    // Rates near 0 or 1 have probits beyond the axes (±∞ at the ends): keep the curve inside the plot.
+    const inPlot = (v: number) => Math.max(-2.6, Math.min(2.6, v));
+    path(fd, roc.map((p) => [inPlot(probit(p.fpr)), inPlot(probit(p.fnr))]), { stroke: '#f0f0f0' });
     path(fd, [[-2.6, -2.6], [2.6, 2.6]], { stroke: '#777', 'stroke-dasharray': '3 3', 'stroke-width': 1 });
     figures.push(figure({ title: 'DET curve', badge, chart: fd.svg, caption: `Each point is a decision threshold. Closer to the lower-left corner = better discrimination. The dashed diagonal meets the curve at the EER (${fmt(100 * sum.eer, 1)}%).`, file: 'det' }));
   }

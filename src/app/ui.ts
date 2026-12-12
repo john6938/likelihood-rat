@@ -2,7 +2,7 @@
 import type { DecisionId } from '../config/schema';
 import { notify } from './store';
 
-export type DialogKind = 'presets' | 'history' | 'data' | 'export' | 'help' | 'references' | 'rename' | 'import';
+export type DialogKind = 'presets' | 'history' | 'data' | 'export' | 'help' | 'references' | 'rename' | 'import' | 'welcome';
 export const ui: { dialog: DialogKind | null; drawer: { decision: DecisionId; option?: string } | null; message: string | null; refFocus: string | null } = { dialog: null, drawer: null, message: null, refFocus: null };
 
 export function openDialog(d: DialogKind) { ui.dialog = d; notify(); }

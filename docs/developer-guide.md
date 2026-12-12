@@ -45,7 +45,7 @@ src/
               persist.ts   local storage and import/export; export.ts: methods, equations, CSV, references
               ui.ts        dialog and drawer state
   views/      one file per view, plus compare.ts, context.ts (shared view context and banners), model.ts
-  ui/         shell.ts (top bar, sidebar, tabs, inspector), dialogs.ts, charts.ts, math.ts, tooltip.ts, dom.ts
+  ui/         shell.ts (top bar, step strip, Start and Data pages, sidebar, tabs, inspector), dialogs.ts, charts.ts, math.ts, tooltip.ts, dom.ts
   main.ts     render loop
 ```
 

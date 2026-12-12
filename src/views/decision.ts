@@ -1,6 +1,6 @@
 /** Decision view: the current decision's question, options, parameters and compatibility feedback. */
 import { explanation, prose } from '../ui/cite';
-import { applySuggestion, choose, resetDecision, setDecision, setNote, setParam, showOverview, state } from '../app/store';
+import { applySuggestion, choose, resetDecision, setDecision, setNote, setParam, setStep, showOverview, state } from '../app/store';
 import { STAGE_COLOURS } from './pipeline';
 import { openDrawer } from '../app/ui';
 import { DECISION_BY_ID, DECISIONS, STAGES } from '../kb/decisions';
@@ -71,7 +71,13 @@ function renderOverview(c: ViewCtx): HTMLElement {
             h('span', { class: `ov-status fl-${stt}`, 'data-tip': word }, ic ? icon(ic, 14) : null, h('span', { class: 'visually-hidden' }, word)),
             icon('chevRight', 16)));
       }))))),
-    h('div', { class: 'decision-nav' }, h('span'), h('button', { class: 'btn primary', onclick: () => setDecision(DECISIONS[0].id) }, 'Start with decision 1 ', icon('chevRight'))));
+    (() => {
+      const next = DECISIONS.find((d) => d.requirement === 'required' && a.status[d.id] === 'empty');
+      return h('div', { class: 'decision-nav' },
+        h('button', { class: 'btn', onclick: () => setStep('data') }, icon('chevLeft'), ' 2. Data'),
+        next ? h('button', { class: 'btn primary', onclick: () => setDecision(next.id) }, next.num === 1 ? 'Start with decision 1 ' : `Continue with decision ${next.num} `, icon('chevRight'))
+          : h('button', { class: 'btn primary', onclick: () => setStep('results') }, 'Next: 4. Results ', icon('chevRight')));
+    })());
 }
 
 export function renderDecision(c: ViewCtx): HTMLElement {
@@ -116,5 +122,7 @@ export function renderDecision(c: ViewCtx): HTMLElement {
     h('div', { class: 'decision-nav' },
       idx === 0 ? h('button', { class: 'btn', onclick: showOverview }, icon('chevLeft'), ' Overview') : h('button', { class: 'btn', onclick: () => setDecision(DECISIONS[idx - 1].id) }, icon('chevLeft'), ' Previous'),
       h('button', { class: 'btn ghost', disabled: !st.selected.length, onclick: () => resetDecision(def.id), 'data-tip': 'Clear this decision (can be undone)' }, icon('reset', 14), ' Reset decision'),
-      h('button', { class: 'btn', disabled: idx === DECISIONS.length - 1, onclick: () => setDecision(DECISIONS[idx + 1].id) }, 'Next ', icon('chevRight'))));
+      idx === DECISIONS.length - 1
+        ? h('button', { class: 'btn primary', onclick: () => setStep('results') }, 'Next: 4. Results ', icon('chevRight'))
+        : h('button', { class: 'btn', onclick: () => setDecision(DECISIONS[idx + 1].id) }, 'Next decision ', icon('chevRight'))));
 }

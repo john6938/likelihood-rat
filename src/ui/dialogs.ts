@@ -2,7 +2,7 @@
 import { apaOrder, citedRefs, equationsLatex, methodsMarkdown, referencesText, resultsCsv } from '../app/export';
 import { exportConfigs, importConfigs } from '../app/persist';
 import { run } from '../app/runner';
-import { active, addConfig, derived, newBlank, newFromPreset, notify, rename, restore, result, setData, state, toast } from '../app/store';
+import { active, addConfig, derived, newBlank, newFromPreset, notify, rename, restore, result, setData, setDataMode, setStep, showOverview, state, STEPS, toast } from '../app/store';
 import { closeDialog, closeDrawer, onDialogClose, ui } from '../app/ui';
 import { PRESETS } from '../config/presets';
 import type { DataSpec } from '../config/schema';
@@ -65,25 +65,31 @@ export function renderDialog(): HTMLElement | null {
     case 'references': return references();
     case 'rename': return renameDialog();
     case 'import': return importDialog();
+    case 'welcome': return welcome();
     default: return null;
   }
 }
 
 function presets() {
+  return shell('Start a configuration', presetChooser(closeDialog));
+}
+
+/** The starting points: blank, published, conventional and problematic systems. `after` runs once one is chosen. */
+export function presetChooser(after: () => void): HTMLElement[] {
   const group = (kind: string, title: string, note: string) => h('section', null, h('h3', { class: 'sub-title' }, title), h('p', { class: 'small muted' }, note),
     PRESETS.filter((p) => p.kind === kind).map((p) => h('div', { class: 'preset' },
       h('div', null, h('strong', null, p.name), h('p', { class: 'small' }, prose(p.summary)),
         p.refs?.length ? h('p', { class: 'small muted' }, 'Based on ', citeList(p.refs), '.') : null,
         p.deviations?.length ? h('details', { class: 'small' }, h('summary', null, 'Simplifications and deviations'), h('ul', null, p.deviations.map((x) => h('li', null, prose(x))))) : null),
-      h('button', { class: 'btn', onclick: () => { newFromPreset(p.id); closeDialog(); } }, 'Use'))));
-  return shell('Start a configuration',
+      h('button', { class: 'btn', onclick: () => { newFromPreset(p.id); after(); } }, 'Use'))));
+  return [
     h('section', null, h('h3', { class: 'sub-title' }, 'From scratch'),
       h('div', { class: 'preset' },
-        h('div', null, h('strong', null, 'Blank configuration'), h('p', { class: 'small' }, 'No decisions made. Work through the twelve decisions yourself in the Decision view.')),
-        h('button', { class: 'btn', onclick: () => { newBlank(); closeDialog(); } }, 'Use'))),
+        h('div', null, h('strong', null, 'Blank configuration'), h('p', { class: 'small' }, 'No decisions made. You make each of the twelve decisions yourself in step 3.')),
+        h('button', { class: 'btn', onclick: () => { newBlank(); after(); } }, 'Use'))),
     group('published', 'Based on published systems', 'Inspired by the cited work, with the simplifications listed. Not exact reproductions: none has been verified against the original publication.'),
     group('conventional', 'Conventional systems', 'One example of each architecture.'),
-    group('problematic', 'For exploration', 'A system with deliberate methodological problems. Use the Decision view to find and fix them.'));
+    group('problematic', 'For exploration', 'A system with deliberate methodological problems. Find and fix them in step 3, Decisions.')];
 }
 
 function history() {
@@ -108,6 +114,14 @@ onDialogClose(() => { draft = null; });
 const CHANGE_NAMES: Record<string, string> = { corpus: 'corpus', seed: 'seed', split: 'split', maxDifferentPairs: 'pair limit', simulation: 'simulation settings', known: 'known material', case: 'case' };
 
 function data() {
+  return shell('Data', ...dataBody());
+}
+
+/** Drop unapplied changes in the Data page (when leaving it). */
+export function discardDataDraft() { draft = null; }
+
+/** Data settings (corpus, split, seed, case texts, simulation), edited as a draft until Apply. Used in step 2 and in the Data dialog. */
+export function dataBody(): (Node | null)[] {
   const cfg = active();
   if (!draft || draft.cfgId !== cfg.meta.id) draft = { cfgId: cfg.meta.id, data: structuredClone(cfg.data), custom: { q: state.customCase?.q ?? '', k: state.customCase?.k ?? '' } };
   const dr = draft, d = dr.data;
@@ -259,26 +273,27 @@ function data() {
     const next = structuredClone(d);
     if (changed.length) setData(`Data: ${names.join(', ')}`, (x) => { Object.assign(x, next); });
     else void run(true); // only texts changed: same configuration, new data
-    closeDialog();
+    draft = null;
+    if (ui.dialog === 'data') closeDialog(); else notify();
     toast('Data settings applied', `Changed: ${names.join(', ')}. Recomputing.`);
   };
   const footer = h('div', { class: 'modal-footer' },
-    h('span', { class: 'small muted', id: 'data-dirty' }, dirty() ? 'Changes are not applied until you press Apply. Closing discards them.' : 'No changes.'),
+    h('span', { class: 'small muted', id: 'data-dirty' }, dirty() ? `Changes are not applied until you press Apply. ${ui.dialog === 'data' ? 'Closing' : 'Leaving this step'} discards them.` : 'No changes.'),
     h('button', { class: 'btn ghost', disabled: !dirty(), id: 'data-discard', onclick: () => { draft = null; ui.message = null; notify(); } }, 'Discard'),
     h('button', { class: 'btn primary', disabled: !dirty(), id: 'data-apply', onclick: apply }, icon('check', 14), ' Apply'));
 
-  return shell('Data',
-    h('p', null, 'Mode: ', h('strong', null, { illustrative: 'Illustrative', simulation: 'Simulated', empirical: 'Empirical' }[d.mode]), '. ',
-      d.mode === 'illustrative' ? 'No data are used: views show invented examples. Switch mode in the top bar.' : d.mode === 'simulation' ? 'Synthetic data generated from the settings below.' : 'Real texts and implemented methods.'),
+  return [
+    ui.dialog === 'data' ? h('p', null, 'Mode: ', h('strong', null, { illustrative: 'Illustrative', simulation: 'Simulated', empirical: 'Empirical' }[d.mode]), '. ',
+      d.mode === 'illustrative' ? 'No data are used: views show invented examples. Change the mode in step 2, Data.' : d.mode === 'simulation' ? 'Synthetic data generated from the settings below.' : 'Real texts and implemented methods.') : null,
     d.mode === 'empirical' ? empirical : d.mode === 'simulation' ? simulation : null,
-    d.mode === 'illustrative' ? null : footer);
+    d.mode === 'illustrative' ? null : footer];
 }
 
 /** Typing in the case texts must not re-render (that would move the caret): enable the buttons directly. */
 function markDirty() {
   for (const id of ['data-apply', 'data-discard']) (document.getElementById(id) as HTMLButtonElement | null)?.removeAttribute('disabled');
   const n = document.getElementById('data-dirty');
-  if (n) n.textContent = 'Changes are not applied until you press Apply. Closing discards them.';
+  if (n) n.textContent = `Changes are not applied until you press Apply. ${ui.dialog === 'data' ? 'Closing' : 'Leaving this step'} discards them.`;
 }
 
 function exporter() {
@@ -298,6 +313,10 @@ function exporter() {
 function help() {
   return shell('How Likelihood-rat works',
     h('p', null, 'Likelihood-rat helps you build, inspect and compare likelihood-ratio (LR) systems for forensic authorship analysis. An LR system is defined by 12 decisions, in four stages. Every view shows the same system from a different perspective.'),
+    h('h3', { class: 'sub-title' }, 'Five steps'),
+    h('ol', null, STEPS.map((s) => h('li', null, h('strong', null, `${s.label}: `), s.blurb))),
+    h('p', { class: 'small' }, 'The numbered strip under the title bar takes you through them in order; you can go back to any step at any time.', ' ',
+      h('button', { class: 'link-btn', onclick: () => { ui.dialog = 'welcome'; notify(); } }, 'Show the welcome screen')),
     h('h3', { class: 'sub-title' }, 'Three data modes'),
     h('ul', null,
       h('li', null, h('strong', null, 'Illustrative: '), 'invented numbers that explain a concept. Never results.'),
@@ -364,3 +383,21 @@ function importDialog() {
     } }), icon('upload', 14), ' Choose file'));
 }
 
+
+/** First visit: three ways in, then the five steps. Shown once (see main.ts); reopened from Help. */
+export const WELCOMED_KEY = 'likelihood-rat.welcomed';
+function welcome() {
+  const go = (fn: () => void) => () => { closeDialog(); fn(); };
+  const way = (ic: string, title: string, text: string, fn: () => void, primary = false) =>
+    h('button', { class: `welcome-way ${primary ? 'primary' : ''}`, onclick: go(fn) }, icon(ic, 22), h('strong', null, title), h('span', { class: 'small' }, text));
+  return shell('Welcome to Likelihood-rat',
+    h('p', { class: 'lead' }, 'Build, run and question likelihood-ratio systems for forensic authorship analysis, one decision at a time. Everything runs in your browser.'),
+    h('div', { class: 'welcome-ways' },
+      way('book', 'Start from a published system', 'Open a system based on published work and see how it was built and how well it performs.', () => setStep('start'), true),
+      way('decision', 'Build my own, step by step', 'Choose the data, then make the twelve decisions yourself, with feedback at each one.', () => { newBlank(); setStep('data'); }),
+      way('info', 'Learn the concepts first', 'Illustrative mode: invented examples explain each idea. Nothing is computed.', () => { if (active().data.mode !== 'illustrative') setDataMode('illustrative'); showOverview(); })),
+    h('h3', { class: 'sub-title' }, 'Five steps'),
+    h('ol', { class: 'welcome-steps' }, STEPS.map((s) => h('li', null, h('span', { class: 'step-num' }, String(s.num)), h('div', null, h('strong', null, s.label), h('span', { class: 'small muted' }, s.blurb))))),
+    h('div', { class: 'modal-actions' }, h('button', { class: 'btn ghost', 'data-focus': 'welcome-skip', onclick: closeDialog }, 'Skip: I know my way around')),
+    h('p', { class: 'small muted' }, 'A teaching and research tool, not validated for casework. You can reopen this screen from Help (?).'));
+}
