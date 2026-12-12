@@ -59,7 +59,7 @@ function build(): HTMLElement[] {
     topbar(),
     h('div', { class: 'layout' }, sidebar(), main, renderDrawer()),
     h('footer', { class: 'footer' },
-      h('span', null, 'RatView v0.1 · runs entirely in your browser; no text leaves this computer'),
+      h('span', null, 'Likelihood-rat v0.1 · runs entirely in your browser; no text leaves this computer'),
       h('span', null, 'A teaching and research tool. Not validated for casework.')),
     state.toast ? h('div', { class: 'toast', role: 'status' }, h('strong', null, state.toast.title), state.toast.body ? h('div', { class: 'small' }, state.toast.body) : null) : null,
   ].filter(Boolean) as HTMLElement[];
@@ -130,7 +130,7 @@ function render() {
     if (!dialog.open) { dialog.showModal(); (dialog.querySelector('[data-focus]') as HTMLElement | null)?.focus(); }
     else if (fIn) (atPath(dialog, fIn) as HTMLElement | null)?.focus?.({ preventScroll: true });
   } else if (dialog.open) dialog.close();
-  document.title = 'RatView';
+  document.title = 'Likelihood-rat';
 }
 
 subscribe(render);
@@ -159,6 +159,6 @@ async function start() {
 
 start().catch((e) => {
   const st = document.getElementById('splash-status');
-  if (st) st.textContent = `RatView could not start: ${(e as Error).message}`;
+  if (st) st.textContent = `Likelihood-rat could not start: ${(e as Error).message}`;
   document.getElementById('splash')?.classList.add('failed');
 });

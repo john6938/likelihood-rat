@@ -1,6 +1,6 @@
-# RatView user guide
+# Likelihood-rat user guide
 
-RatView (Likeli**hood-rat**io for authorship analysis) helps you build, inspect, compare and run likelihood-ratio (LR) systems for forensic authorship analysis. It is a teaching and research tool, not a validated casework system.
+Likelihood-rat (from "likelihood-**rat**io") helps you build, inspect, compare and run likelihood-ratio (LR) systems for forensic authorship analysis. It is a teaching and research tool, not a validated casework system.
 
 It runs entirely in your browser. Texts you upload or paste are held in memory only and are never sent anywhere. Configurations (not texts) are saved in your browser's local storage.
 

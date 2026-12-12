@@ -234,11 +234,11 @@ Parameters: `bootstrap.reps` (Bootstrap replicates, default 200).
 | Hybrid system with logistic-regression fusion | conventional | Function words and punctuation: a Poisson subsystem and a cosine subsystem, fused on calibration pairs. Conceptually similar to fused systems such as Ishihara (2017), not a reproduction. |
 | A methodologically problematic system | problematic | For exploration: contains an invalid combination and several weaknesses. Find and fix them. |
 
-**Score-based: bag of words + cosine (after Ishihara 2021)** — simplifications: Applied to Enron email, not the data of the original study. Vocabulary size, standardisation and score details are RatView defaults, not taken from the paper. Validation design (70/20/10 author split) is RatView’s.
+**Score-based: bag of words + cosine (after Ishihara 2021)** — simplifications: Applied to Enron email, not the data of the original study. Vocabulary size, standardisation and score details are Likelihood-rat defaults, not taken from the paper. Validation design (70/20/10 author split) is Likelihood-rat’s.
 
-**Feature-based: Poisson model (after Carne & Ishihara 2020)** — simplifications: Simplified Poisson model: independent features, known-author rate shrunk towards the population rate. Features and data differ from the original study. Calibration step follows RatView’s logistic regression.
+**Feature-based: Poisson model (after Carne & Ishihara 2020)** — simplifications: Simplified Poisson model: independent features, known-author rate shrunk towards the population rate. Features and data differ from the original study. Calibration step follows Likelihood-rat’s logistic regression.
 
-**Grammar-model LR: LambdaG (after Nini et al. 2024)** — simplifications: Not implemented in RatView: the pipeline is conceptual and cannot be run. Classification as "feature-based" is RatView’s, for consistency with its architecture decision (to confirm with the author).
+**Grammar-model LR: LambdaG (after Nini et al. 2024)** — simplifications: Not implemented in Likelihood-rat: the pipeline is conceptual and cannot be run. Classification as "feature-based" is Likelihood-rat’s, for consistency with its architecture decision (to confirm with the author).
 
 ## References
 

@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 
-// The default './' makes the build work from any folder (it is served from https://jb11.org/ratview/).
+// The default './' makes the build work from any folder (it is served from https://jb11.org/likelihood-rat/).
 // Override with: BASE_PATH=/some/path/ npm run build
 export default defineConfig({
   base: process.env.BASE_PATH ?? './',

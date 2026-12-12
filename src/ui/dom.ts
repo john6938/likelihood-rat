@@ -110,5 +110,5 @@ export function download(filename: string, content: string, type = 'application/
 }
 
 export function slug(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'ratview';
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'likelihood-rat';
 }

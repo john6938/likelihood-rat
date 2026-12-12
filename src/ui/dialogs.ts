@@ -286,8 +286,8 @@ function exporter() {
   const name = slug(cfg.meta.name);
   const item = (label: string, note: string, fn: () => void, disabled = false) => h('div', { class: 'export-item' }, h('div', null, h('strong', null, label), h('p', { class: 'small muted' }, note)), h('button', { class: 'btn', disabled, onclick: fn }, icon('download', 14), ' Download'));
   return shell('Export',
-    item('Configuration', 'JSON in the documented ratview/config format: reopens the system exactly, and with the data reproduces its results.', () => download(`${name}.ratview.json`, exportConfigs([cfg]))),
-    item('All configurations', 'Every configuration in this workspace, in one file.', () => download('ratview-workspace.json', exportConfigs(state.configs))),
+    item('Configuration', 'JSON in the documented likelihood-rat/config format: reopens the system exactly, and with the data reproduces its results.', () => download(`${name}.likelihood-rat.json`, exportConfigs([cfg]))),
+    item('All configurations', 'Every configuration in this workspace, in one file.', () => download('likelihood-rat-workspace.json', exportConfigs(state.configs))),
     item('Methods description', 'Markdown: proposed, configured and executed methodology, with references.', () => download(`${name}-methods.md`, methodsMarkdown(cfg, assessment, r), 'text/markdown')),
     item('Equations', 'LaTeX source of the formulas of the selected methods.', () => download(`${name}-equations.tex`, equationsLatex(cfg), 'text/x-tex')),
     item('Results', current ? 'Test-set log10 LRs with ground truth (CSV).' : 'Available after a run of the current configuration.', () => download(`${name}-test-lrs.csv`, resultsCsv(r!), 'text/csv'), !current),
@@ -296,8 +296,8 @@ function exporter() {
 }
 
 function help() {
-  return shell('How RatView works',
-    h('p', null, 'RatView helps you build, inspect and compare likelihood-ratio (LR) systems for forensic authorship analysis. An LR system is defined by 12 decisions, in four stages. Every view shows the same system from a different perspective.'),
+  return shell('How Likelihood-rat works',
+    h('p', null, 'Likelihood-rat helps you build, inspect and compare likelihood-ratio (LR) systems for forensic authorship analysis. An LR system is defined by 12 decisions, in four stages. Every view shows the same system from a different perspective.'),
     h('h3', { class: 'sub-title' }, 'Three data modes'),
     h('ul', null,
       h('li', null, h('strong', null, 'Illustrative: '), 'invented numbers that explain a concept. Never results.'),
@@ -309,12 +309,12 @@ function help() {
     h('h3', { class: 'sub-title' }, 'Feedback'),
     h('ul', null, h('li', null, icon('cross', 14), ' Incompatible: the combination cannot work.'), h('li', null, icon('warn', 14), ' Caution: defensible only with justification.'), h('li', null, icon('info', 14), ' Guidance.'), h('li', null, 'Compatible does not mean valid: only validation shows that.')),
     h('h3', { class: 'sub-title' }, 'Privacy'),
-    h('p', { class: 'small' }, 'RatView runs entirely in your browser. No text is sent anywhere; uploaded or pasted texts are held in memory only and disappear when you close the tab. Configurations (not texts) are saved in this browser’s local storage.'),
+    h('p', { class: 'small' }, 'Likelihood-rat runs entirely in your browser. No text is sent anywhere; uploaded or pasted texts are held in memory only and disappear when you close the tab. Configurations (not texts) are saved in this browser’s local storage.'),
     h('h3', { class: 'sub-title' }, 'Keyboard'),
     h('p', { class: 'small' }, 'Tab moves between controls, Enter or Space activates, Esc closes. Ctrl+Z / Ctrl+Y undo and redo. Tooltips also appear on keyboard focus.'),
     h('h3', { class: 'sub-title' }, 'Glossary'),
     h('dl', { class: 'kv glossary' }, Object.entries(GLOSSARY).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
-    h('p', { class: 'small muted' }, 'RatView v0.1 · jb11.org/ratview'));
+    h('p', { class: 'small muted' }, 'Likelihood-rat v0.1 · jb11.org/likelihood-rat'));
 }
 
 let scrolledTo: string | null = null;
@@ -351,7 +351,7 @@ function renameDialog() {
 
 function importDialog() {
   return shell('Import configurations',
-    h('p', { class: 'small' }, 'Choose a .json file exported from RatView (one configuration or a workspace). Imported configurations are added; nothing is replaced.'),
+    h('p', { class: 'small' }, 'Choose a .json file exported from Likelihood-rat (one configuration or a workspace). Imported configurations are added; nothing is replaced.'),
     h('label', { class: 'btn' }, h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', onchange: async (e: Event) => {
       const f = (e.target as HTMLInputElement).files?.[0];
       if (!f) return;

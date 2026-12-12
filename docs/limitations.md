@@ -28,7 +28,7 @@
 - **Pairs.** All same-author pairs are used. Different-author pairs are sampled up to a cap. Pairs that share an author are not independent: bootstrap intervals resample authors for that reason, but the metrics themselves treat pairs as independent.
 - **Calibration** uses all calibration pairs, weighted so that the two classes count equally. Regularisation is minimal (ridge 1e-6).
 - **Case evaluation** uses the system fitted on the training and calibration authors. With "two test documents", the truth is known and shown as a teaching note.
-- **Validity.** Compatibility rules do not establish validity. RatView is a teaching and research tool. It has not been validated for casework, and its results must not be used as evidence.
+- **Validity.** Compatibility rules do not establish validity. Likelihood-rat is a teaching and research tool. It has not been validated for casework, and its results must not be used as evidence.
 
 ## Corpus limitations
 

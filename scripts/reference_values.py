@@ -1,10 +1,10 @@
-"""Independent reference values for RatView's computational tests.
+"""Independent reference values for Likelihood-rat's computational tests.
 
 Run with a Python that has numpy, scipy and scikit-learn:
     ~/.venvs/hood-rat-ref/bin/python scripts/reference_values.py tests/reference/values.json
 
 Each value is computed with library code (scipy, scikit-learn) or a direct
-numpy transcription of the published formula, never by porting RatView's
+numpy transcription of the published formula, never by porting Likelihood-rat's
 TypeScript. The tests in tests/compute.test.ts compare against this file.
 """
 import json

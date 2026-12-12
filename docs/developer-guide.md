@@ -1,4 +1,4 @@
-# RatView developer guide
+# Likelihood-rat developer guide
 
 ## Stack
 

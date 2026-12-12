@@ -24,7 +24,7 @@ export function verbal(log10: number): { band: string; sentence: string } {
 
 /**
  * Morrison's criticism of verbal expressions — DRAFT summary written for
- * RatView from his published position; to be checked with Geoffrey Morrison
+ * Likelihood-rat from his published position; to be checked with Geoffrey Morrison
  * before use. Kept here so that the wording can be revised in one place.
  */
 export const VERBAL_CRITICISM = {

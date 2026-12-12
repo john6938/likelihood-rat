@@ -4,14 +4,14 @@ Agreed with the project lead on 2026-12-11 unless stated otherwise.
 
 | Decision | Reason |
 |---|---|
-| Name **RatView**, subtitle "Likelihood-ratio for authorship analysis", with *hood-rat* highlighted | The name is contained in "likelihood-ratio". The remit's working title (PRISM) belongs to a different project. |
-| Fully client-side; no server | Privacy: questioned texts never leave the user's machine. Also simple static hosting at jb11.org/ratview. |
+| Name **Likelihood-rat** (earlier RatView, Hood-rat), subtitle "Likelihood-ratio systems for forensic authorship analysis", with *rat* highlighted | The name is contained in "likelihood-ratio". The remit's working title (PRISM) belongs to a different project. |
+| Fully client-side; no server | Privacy: questioned texts never leave the user's machine. Also simple static hosting at jb11.org/likelihood-rat. |
 | Same look and stack as PRISM | One family of tools: dark jb11 theme, black chrome, orange accent, and the four section colours reused for the four stages. TypeScript + Vite + Vitest, plain DOM, Web Worker. |
 | Highly visual, minimal interface | The main audience is non-statisticians. Detail sits in tooltips and the explanation drawer. Every decision and option has two explanations shown together: a lay explanation (plain language) and a technical one (method, computation, formulas and sources). An earlier version had three levels (Intro, Intermediate, Advanced) behind a switch; two explanations shown at once proved simpler, and nothing was lost: the technical explanation holds both former Intermediate and Advanced texts. |
 | Enron corpus, not the Telegraph corpus | Copyright: the Enron emails are public. With 120 authors, a 70/20/10 split leaves 12 test authors, which is small; this is mitigated by author-level bootstrap intervals and a rule that says so. |
 | 500-word documents, 4–20 per author | Long enough for stable function-word rates; enough documents for same-author pairs; the cap stops prolific authors dominating. |
 | Split 70/20/10 by author | Training authors define the vocabulary and population, calibration authors fit the score-to-LR model, and test authors are unseen. The split is by author, never by document, so no author is in two sets. |
-| Published presets as defaults: Ishihara score-based, Carne & Ishihara Poisson, Nini LambdaG | Users can choose any preset. Each published preset lists its simplifications and is described as "after", never as a reproduction. LambdaG is *described only*: grammar-model LRs need a tagger and language models that RatView does not have. |
+| Published presets as defaults: Ishihara score-based, Carne & Ishihara Poisson, Nini LambdaG | Users can choose any preset. Each published preset lists its simplifications and is described as "after", never as a reproduction. LambdaG is *described only*: grammar-model LRs need a tagger and language models that Likelihood-rat does not have. |
 | LambdaG classified as feature-based | To be confirmed with Andrea Nini. |
 | Verbal scale shown **with** Geoffrey Morrison's criticism | Both appear in the Forensic view. The criticism text is a draft summary to be checked with Morrison (the project lead will show him the tool). |
 | Three data modes, never mixed | Every chart has a badge. Theoretical illustrations inside empirical views keep the Illustrative badge. |

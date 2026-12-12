@@ -149,7 +149,7 @@ export function figure(o: { title: string; badge: 'illustrative' | 'simulation' 
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     clone.insertBefore(s('style', null, CHART_CSS), clone.firstChild);
     clone.insertBefore(s('rect', { width: '100%', height: '100%', fill: '#2e2e2e' }), clone.firstChild);
-    download(`${o.file ?? 'ratview-chart'}.svg`, clone.outerHTML, 'image/svg+xml');
+    download(`${o.file ?? 'likelihood-rat-chart'}.svg`, clone.outerHTML, 'image/svg+xml');
   } }, 'SVG');
   return h('figure', { class: 'fig' },
     h('figcaption', { class: 'fig-head' }, h('span', { class: 'fig-title' }, o.title), modeBadge(o.badge), h('span', { class: 'fig-tools' }, o.table ? toggle : null, dl)),

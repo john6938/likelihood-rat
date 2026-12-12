@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { strToU8 } from 'fflate';
 import { citedRefs, equationsLatex, methodsMarkdown } from '../src/app/export';
-import { exportConfigs, importConfigs } from '../src/app/persist';
+import { exportConfigs, importConfigs, loadWorkspace, saveWorkspace } from '../src/app/persist';
 import { configFromPreset, PRESETS } from '../src/config/presets';
 import { cloneConfig, computationKey, DECISION_IDS, parseConfig } from '../src/config/schema';
 import { LIMITS, parseCorpus, parseDelimited, UploadError } from '../src/corpus/upload';
@@ -107,11 +107,32 @@ describe('configuration format', () => {
     const cs = PRESETS.map((p) => configFromPreset(p.id));
     expect(importConfigs(exportConfigs(cs))).toHaveLength(cs.length);
   });
+  it('restores a workspace saved under an earlier name (RatView, Hood-rat)', () => {
+    const store = new Map<string, string>();
+    const ls = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    (globalThis as { localStorage?: unknown }).localStorage = ls;
+    try {
+      const c = configFromPreset('ishihara-score');
+      for (const [key, prefix] of [['ratview.workspace.v1', 'ratview'], ['hood-rat.workspace.v1', 'hood-rat']]) {
+        store.clear();
+        store.set(key, JSON.stringify({ format: `${prefix}/workspace`, version: 1, configs: [{ ...c, schema: `${prefix}/config` }], activeId: c.meta.id }));
+        const w = loadWorkspace();
+        expect(w?.format).toBe('likelihood-rat/workspace');
+        expect(w?.configs[0].schema).toBe('likelihood-rat/config');
+      }
+      expect(saveWorkspace({ configs: [c], activeId: c.meta.id })).toBe(true);
+      expect(JSON.parse(store.get('likelihood-rat.workspace.v1')!).format).toBe('likelihood-rat/workspace');
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  });
   it('rejects files that are not valid configurations', () => {
     const c = JSON.parse(exportConfigs([configFromPreset('ishihara-score')]));
     expect(() => importConfigs('not json')).toThrow(/valid JSON/);
-    expect(() => parseConfig({ ...c, schema: 'other' })).toThrow(/Not a RatView/);
-    expect(parseConfig({ ...c, schema: 'hood-rat/config' }).schema).toBe('ratview/config'); // files saved before the rename
+    expect(() => parseConfig({ ...c, schema: 'other' })).toThrow(/Not a Likelihood-rat/);
+    expect(parseConfig({ ...c, schema: 'hood-rat/config' }).schema).toBe('likelihood-rat/config'); // files saved under earlier names
+    expect(parseConfig({ ...c, schema: 'ratview/config' }).schema).toBe('likelihood-rat/config');
+    expect(importConfigs(JSON.stringify({ format: 'ratview/configurations', version: 1, configurations: [c, c] }))).toHaveLength(2);
     expect(() => parseConfig({ ...c, version: 99 })).toThrow(/version/);
     expect(() => parseConfig({ ...c, data: { ...c.data, split: [0.5, 0.5, 0.5] } })).toThrow(/sum to 1/);
     expect(() => parseConfig({ ...c, decisions: { ...c.decisions, features: { selected: 'x' } } })).toThrow(/list/);

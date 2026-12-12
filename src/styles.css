@@ -1,4 +1,4 @@
-/* RatView: theme shared with PRISM (jb11.org): dark grey page, black chrome, orange and pale-yellow accents,
+/* Likelihood-rat: theme shared with PRISM (jb11.org): dark grey page, black chrome, orange and pale-yellow accents,
    and the four section colours used here for the four stages of an LR system. */
 :root {
   --bg: #3b3b3b;
@@ -87,7 +87,7 @@ code { font-family: var(--mono); font-size: 12.5px; background: var(--inset); pa
 .logo { width: 37px; height: 34px; border-radius: 4px; display: block; }
 .brand-name { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .04em; line-height: 1.1; }
 .tagline { color: #d0d0d0; font-size: 12.5px; }
-.tagline .hl { color: var(--primary); font-weight: 600; }
+.brand-name .hl { color: var(--primary); }
 .config-menu { position: relative; }
 .config-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border-2); background: #1c1c1c; cursor: pointer; max-width: 300px; }
 .config-menu > summary::-webkit-details-marker { display: none; }

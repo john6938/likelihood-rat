@@ -25,7 +25,7 @@ export interface FeatureCounts {
 /**
  * A closed list of 152 English function words (articles, determiners, pronouns,
  * prepositions, conjunctions, auxiliaries and modal verbs, and common
- * adverbial particles). Compiled for RatView; it is not taken from a published list.
+ * adverbial particles). Compiled for Likelihood-rat; it is not taken from a published list.
  */
 export const FUNCTION_WORDS: readonly string[] = [
   'a', 'about', 'above', 'after', 'again', 'against', 'all', 'although', 'am', 'among', 'an', 'and', 'any', 'are', 'as', 'at',

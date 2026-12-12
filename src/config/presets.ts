@@ -34,8 +34,8 @@ export const PRESETS: Preset[] = [
     refs: ['ishihara2021'],
     deviations: [
       'Applied to Enron email, not the data of the original study.',
-      'Vocabulary size, standardisation and score details are RatView defaults, not taken from the paper.',
-      'Validation design (70/20/10 author split) is RatView’s.',
+      'Vocabulary size, standardisation and score details are Likelihood-rat defaults, not taken from the paper.',
+      'Validation design (70/20/10 author split) is Likelihood-rat’s.',
     ],
     decisions: { ...conceptual, features: { selected: ['word-ngrams'], params: { 'word.n': 1, topK: 300 } }, representation: { selected: ['zscore'] }, confounding: { selected: ['fixed-length'] },
       architecture: { selected: ['score'] }, modelling: { selected: ['cosine'] }, estimation: { selected: ['logistic'] }, ...evaluation },
@@ -47,7 +47,7 @@ export const PRESETS: Preset[] = [
     deviations: [
       'Simplified Poisson model: independent features, known-author rate shrunk towards the population rate.',
       'Features and data differ from the original study.',
-      'Calibration step follows RatView’s logistic regression.',
+      'Calibration step follows Likelihood-rat’s logistic regression.',
     ],
     decisions: { ...conceptual, features: { selected: ['word-ngrams'], params: { 'word.n': 1, topK: 200 } }, representation: { selected: ['counts'] }, confounding: { selected: ['fixed-length'] },
       architecture: { selected: ['feature'] }, modelling: { selected: ['poisson'], params: { 'poisson.c': 100 } }, estimation: { selected: ['logistic'] }, ...evaluation },
@@ -57,8 +57,8 @@ export const PRESETS: Preset[] = [
     summary: 'Part-of-speech n-gram language models of the known author and of a reference population. Described only: not yet executable.',
     refs: ['nini2024', 'nini2023'],
     deviations: [
-      'Not implemented in RatView: the pipeline is conceptual and cannot be run.',
-      'Classification as "feature-based" is RatView’s, for consistency with its architecture decision (to confirm with the author).',
+      'Not implemented in Likelihood-rat: the pipeline is conceptual and cannot be run.',
+      'Classification as "feature-based" is Likelihood-rat’s, for consistency with its architecture decision (to confirm with the author).',
     ],
     decisions: { ...conceptual, features: { selected: ['pos-ngrams'] }, representation: { selected: ['counts'] }, confounding: { selected: ['topic-masking'] },
       architecture: { selected: ['feature'] }, modelling: { selected: ['lambdag'] }, estimation: { selected: ['logistic'] }, ...evaluation },

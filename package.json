@@ -1,9 +1,9 @@
 {
-  "name": "ratview",
+  "name": "likelihood-rat",
   "private": true,
   "version": "0.1.0",
-  "description": "RatView: Likelihood-ratio for authorship analysis",
-  "homepage": "https://jb11.org/ratview/",
+  "description": "Likelihood-rat: Likelihood-ratio systems for forensic authorship analysis",
+  "homepage": "https://jb11.org/likelihood-rat/",
   "type": "module",
   "scripts": {
     "dev": "vite",

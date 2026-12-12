@@ -1,8 +1,8 @@
-# RatView
+# Likelihood-rat
 
 **Likelihood-<ins>rat</ins>io for authorship analysis**
 
-RatView is a browser-based educational and research environment for constructing, exploring, comparing and executing likelihood-ratio (LR) systems for forensic authorship analysis. It is built around twelve methodological decisions in four stages:
+Likelihood-rat is a browser-based educational and research environment for constructing, exploring, comparing and executing likelihood-ratio (LR) systems for forensic authorship analysis. It is built around twelve methodological decisions in four stages:
 - Conceptualisation;
 - Representation;
 - Computation;
@@ -21,7 +21,7 @@ It shows every system from eight synchronised perspectives: Decision, Pipeline, 
 - **Presets** after Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024, described only), plus conventional and deliberately problematic systems.
 - **Compatibility rules** flag invalid or questionable choices. Compatibility is not validity.
 
-Live: https://jb11.org/ratview/
+Live: https://jb11.org/likelihood-rat/
 
 A teaching and research tool. Not validated for casework.
 

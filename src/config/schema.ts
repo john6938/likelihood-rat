@@ -3,9 +3,9 @@
  * it; every edit goes through the store (src/config/store.ts), which records
  * history for undo/redo. Format documented in docs/configuration.md.
  */
-export const CONFIG_SCHEMA = 'ratview/config';
-/** Schema name used before the tool was renamed from Hood-rat to RatView; still accepted on import. */
-export const LEGACY_CONFIG_SCHEMA = 'hood-rat/config';
+export const CONFIG_SCHEMA = 'likelihood-rat/config';
+/** Schema names used under the tool's earlier names (RatView, Hood-rat); still accepted on import. */
+export const LEGACY_CONFIG_SCHEMAS = ['ratview/config', 'hood-rat/config'];
 export const CONFIG_VERSION = 1;
 
 export const DECISION_IDS = [
@@ -111,13 +111,13 @@ export function emptyConfig(name = 'Untitled LR system'): Config {
 /** Deep copy. Configurations are treated as immutable values: edits produce new objects. */
 export const cloneConfig = (c: Config): Config => structuredClone(c);
 
-/** Validate and upgrade an imported object. Throws a readable error if it is not a RatView configuration. */
+/** Validate and upgrade an imported object. Throws a readable error if it is not a Likelihood-rat configuration. */
 export function parseConfig(raw: unknown): Config {
   if (!raw || typeof raw !== 'object') throw new Error('Not a JSON object.');
   const o = raw as Partial<Config>;
-  if ((o.schema as string) === LEGACY_CONFIG_SCHEMA) o.schema = CONFIG_SCHEMA;
-  if (o.schema !== CONFIG_SCHEMA) throw new Error(`Not a RatView configuration (expected schema "${CONFIG_SCHEMA}").`);
-  if (typeof o.version !== 'number' || o.version > CONFIG_VERSION) throw new Error(`Unsupported configuration version ${String(o.version)}; this RatView reads up to version ${CONFIG_VERSION}.`);
+  if (LEGACY_CONFIG_SCHEMAS.includes(o.schema as string)) o.schema = CONFIG_SCHEMA;
+  if (o.schema !== CONFIG_SCHEMA) throw new Error(`Not a Likelihood-rat configuration (expected schema "${CONFIG_SCHEMA}").`);
+  if (typeof o.version !== 'number' || o.version > CONFIG_VERSION) throw new Error(`Unsupported configuration version ${String(o.version)}; this version of Likelihood-rat reads up to version ${CONFIG_VERSION}.`);
   const base = emptyConfig();
   const decisions = { ...base.decisions };
   for (const id of DECISION_IDS) {

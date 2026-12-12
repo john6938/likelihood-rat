@@ -1,10 +1,10 @@
-# Configuration format (`ratview/config`, version 1)
+# Configuration format (`likelihood-rat/config`, version 1)
 
 A configuration is the single source of truth for an LR system. It is plain JSON. Exporting a configuration and importing it again reproduces the system exactly. With the same data, it also reproduces the results.
 
 ```jsonc
 {
-  "schema": "ratview/config",
+  "schema": "likelihood-rat/config",
   "version": 1,
   "meta": {
     "id": "…",                 // replaced on import
@@ -46,7 +46,7 @@ The option and parameter ids are listed in [knowledge-base.md](knowledge-base.md
 A workspace export wraps several configurations:
 
 ```json
-{ "format": "ratview/configurations", "version": 1, "exported": "…", "configurations": [ … ] }
+{ "format": "likelihood-rat/configurations", "version": 1, "exported": "…", "configurations": [ … ] }
 ```
 
 ## Validation on import

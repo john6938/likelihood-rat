@@ -121,5 +121,5 @@ function posterior(l10: number): HTMLElement {
     h('p', { class: 'result-line' }, `Prior odds 1 : ${fmtInt(others)} × LR ${fmtLR(l10)} = posterior odds ${LR >= others ? `${fmt(LR / others, 1)} : 1` : `1 : ${fmt(others / LR, 1)}`}.`),
     h('div', { class: 'freq-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${(100 * post).toFixed(2)}%` })),
     h('p', { class: 'small' }, `Same LR, different starting points: with N = 10 the posterior would be ${fmt(100 * LR / (LR + 9), 1)}%; with N = 1,000,000 it would be ${fmt(100 * LR / (LR + 999999), 3)}%.`),
-    h('p', { class: 'small muted' }, 'Illustration only. RatView never reports a probability of authorship.'));
+    h('p', { class: 'small muted' }, 'Illustration only. Likelihood-rat never reports a probability of authorship.'));
 }

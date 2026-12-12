@@ -19,7 +19,7 @@
 
 That gives 120 authors and 1,843 documents. 28 authors had too little text. With the default 70/20/10 split and seed 20261211, the authors divide into 84 training, 24 calibration and 12 test authors.
 
-**Names and assistants.** Because only the most common sender address in a mailbox is kept, the author is whoever actually sent the mail, which is not always the mailbox owner. Three mailboxes are written by assistants, and RatView names them accordingly:
+**Names and assistants.** Because only the most common sender address in a mailbox is kept, the author is whoever actually sent the mail, which is not always the mailbox owner. Three mailboxes are written by assistants, and Likelihood-rat names them accordingly:
 - `lay-k` is Rosalee Fleming, not Kenneth Lay;
 - `skilling-j` is Sherri Sera, not Jeffrey Skilling;
 - `whalley-l` is Liz Taylor.

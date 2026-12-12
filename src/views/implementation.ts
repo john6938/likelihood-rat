@@ -65,17 +65,17 @@ export function renderImplementation(c: ViewCtx): HTMLElement {
       h('dl', { class: 'kv' }, h('dt', null, 'Input'), h('dd', null, node.inType ?? '—'), h('dt', null, 'Output'), h('dd', null, node.outType),
         h('dt', null, 'Parameters'), h('dd', null, Object.entries(node.params).filter(([k]) => !k.startsWith('_')).map(([k, v]) => `${k} = ${v}`).join('; ') || 'defaults')),
       code && runnable ? [h('h4', null, 'Source (the code that runs)'), h('p', { class: 'small muted' }, `${src!.file} · verified in ${src!.tests}`), h('pre', { class: 'code code-src' }, code)]
-        : h('p', { class: 'small muted' }, node.status === 'described' ? 'This method is described in the knowledge base only. RatView has no implementation of it, so the system cannot be executed.' : 'No source excerpt for this component.')) : null,
+        : h('p', { class: 'small muted' }, node.status === 'described' ? 'This method is described in the knowledge base only. Likelihood-rat has no implementation of it, so the system cannot be executed.' : 'No source excerpt for this component.')) : null,
     h('section', { class: 'card' },
       h('div', { class: 'formula-head' }, h('h3', null, 'The whole configuration as a Python sketch'), h('span', { class: 'impl impl-described', 'data-tip': 'Written for reading, not tested. The tested implementation is the TypeScript shown above.' }, 'Illustrative code · not tested')),
       h('pre', { class: 'code' }, pythonSketch(c)),
-      h('button', { class: 'mini-btn', onclick: () => download('ratview-sketch.py', pythonSketch(c), 'text/x-python') }, 'Download .py')),
+      h('button', { class: 'mini-btn', onclick: () => download('likelihood-rat-sketch.py', pythonSketch(c), 'text/x-python') }, 'Download .py')),
     intermediate(c),
     h('details', { class: 'card' }, h('summary', null, 'Configuration data structure (JSON)'), h('pre', { class: 'code' }, JSON.stringify(c.cfg, null, 2))),
     h('section', { class: 'card' }, h('h3', null, 'Computational dependencies'),
       h('ul', { class: 'small' },
         h('li', null, 'Everything runs in your browser (TypeScript compiled by Vite). No server, no external services; texts never leave the machine.'),
-        h('li', null, 'Libraries: KaTeX (equations), fflate (reading zip uploads). All statistics are implemented in RatView and tested against NumPy, SciPy and scikit-learn reference values.'),
+        h('li', null, 'Libraries: KaTeX (equations), fflate (reading zip uploads). All statistics are implemented in Likelihood-rat and tested against NumPy, SciPy and scikit-learn reference values.'),
         h('li', null, 'Experiments run in a Web Worker so the interface stays responsive.'))));
 }
 
@@ -94,7 +94,7 @@ function intermediate(c: ViewCtx): HTMLElement {
       h('dt', null, 'Calibration pairs'), h('dd', null, `${fmtInt(cal.inSS.length)} same-author, ${fmtInt(cal.inDS.length)} different-author`),
       h('dt', null, 'Test pairs'), h('dd', null, `${fmtInt(r.summary.nSS)} same-author, ${fmtInt(r.summary.nDS)} different-author`),
       r.warnings.length ? [h('dt', null, 'Warnings'), h('dd', null, r.warnings.join(' '))] : null),
-    h('button', { class: 'mini-btn', onclick: () => download('ratview-results.json', JSON.stringify({ configuration: c.cfg, result: { ...r, population: undefined } }, null, 2)) }, 'Download results (JSON)'));
+    h('button', { class: 'mini-btn', onclick: () => download('likelihood-rat-results.json', JSON.stringify({ configuration: c.cfg, result: { ...r, population: undefined } }, null, 2)) }, 'Download results (JSON)'));
 }
 
 /** A readable Python sketch of the configured pipeline (illustrative, not executed or tested). */
@@ -103,7 +103,7 @@ export function pythonSketch(c: ViewCtx): string {
   const sf = cfg.decisions.modelling.selected.find((m) => ['cosine', 'euclidean', 'manhattan'].includes(m));
   const feats = cfg.decisions.features.selected.map((f) => DECISION_BY_ID.features.options.find((o) => o.id === f)?.name).join(', ');
   const L: string[] = [
-    '# RatView: illustrative sketch of the configured LR system (not tested).',
+    '# Likelihood-rat: illustrative sketch of the configured LR system (not tested).',
     `# Configuration: ${cfg.meta.name}`,
     `# Features: ${feats || '—'} · representation: ${rep ?? '—'} · architecture: ${a ?? '—'} · LR estimation: ${est ?? '—'}`,
     'import numpy as np',

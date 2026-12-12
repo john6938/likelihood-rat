@@ -99,7 +99,7 @@ export function auc(ss: number[], ds: number[]): number {
 
 /**
  * Tippett plot data: for each x, the proportion of SA and of DA comparisons
- * whose log10 LR is ≥ x. (Conventions differ; RatView plots "≥ x" for both curves.)
+ * whose log10 LR is ≥ x. (Conventions differ; Likelihood-rat plots "≥ x" for both curves.)
  */
 export function tippett(ss: number[], ds: number[], grid: number[]): { x: number; ss: number; ds: number }[] {
   const s1 = [...ss].sort((a, b) => a - b), d1 = [...ds].sort((a, b) => a - b);

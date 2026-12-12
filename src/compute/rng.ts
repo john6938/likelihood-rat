@@ -1,5 +1,5 @@
 /**
- * Seeded pseudo-random numbers. Every random step in RatView (data splits,
+ * Seeded pseudo-random numbers. Every random step in Likelihood-rat (data splits,
  * pair sampling, simulation, bootstrap) draws from an Rng created from a
  * recorded seed, so results are reproducible from the configuration alone.
  */
