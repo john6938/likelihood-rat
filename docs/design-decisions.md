@@ -4,7 +4,7 @@ Agreed with the project lead on 2026-12-11 unless stated otherwise.
 
 | Decision | Reason |
 |---|---|
-| Name **Likelihood-rat** (earlier RatView, Hood-rat), subtitle "Likelihood-ratio systems for forensic authorship analysis", with *rat* highlighted | The name is contained in "likelihood-ratio". The remit's working title (PRISM) belongs to a different project. |
+| Name **Likelihood-rat** (earlier RatView, Hood-rat), in white, with the subtitle "Likelihood-ratio systems for forensic authorship analysis", in which *Likelihood-rat* is orange | The name is contained in "likelihood-ratio". The remit's working title (PRISM) belongs to a different project. |
 | Fully client-side; no server | Privacy: questioned texts never leave the user's machine. Also simple static hosting at jb11.org/likelihood-rat. |
 | Five numbered steps (Start, Data, Decisions, Results, Explore) with a first-visit welcome screen (user decision 2026-12-12) | The earlier layout showed about 25 controls at once with no visible order. The steps put them in the order a user needs them. Each step shows only its own views, the data mode moved from the top bar into step 2, and every view can still be opened beside another with the split view. |
 | Same look and stack as PRISM | One family of tools: dark jb11 theme, black chrome, orange accent, and the four section colours reused for the four stages. TypeScript + Vite + Vitest, plain DOM, Web Worker. |
