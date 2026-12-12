@@ -2,7 +2,7 @@
   "name": "likelihood-rat",
   "private": true,
   "version": "0.1.0",
-  "description": "Likelihood-rat: Likelihood-ratio systems for forensic authorship analysis",
+  "description": "Likelihood-rat: Exploring likelihood ratio systems for forensic authorship analysis",
   "homepage": "https://jb11.org/likelihood-rat/",
   "type": "module",
   "scripts": {

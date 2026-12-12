@@ -23,7 +23,7 @@ export function topbar(): HTMLElement {
     state.step === 'decisions' ? h('button', { class: 'icon-btn mobile-only', 'aria-label': 'Decisions', onclick: () => { state.sidebarOpen = !state.sidebarOpen; select(state.selection); } }, icon('menu')) : null,
     h('div', { class: 'brand' },
       h('img', { class: 'logo', src: `${import.meta.env.BASE_URL}favicon.jpg`, alt: '', width: 37, height: 34 }),
-      h('div', null, h('h1', { class: 'brand-name' }, 'Likelihood-rat'), h('div', { class: 'tagline' }, h('span', { class: 'hl' }, 'Likelihood-rat'), 'io systems for forensic authorship analysis'))),
+      h('div', null, h('h1', { class: 'brand-name' }, 'Likelihood-rat'), h('div', { class: 'tagline' }, 'Exploring ', h('span', { class: 'hl' }, 'likelihood rat'), 'io systems for forensic authorship analysis'))),
     h('details', { class: 'menu config-menu' },
       h('summary', { 'aria-label': 'Configuration menu', 'data-tip': 'The configuration you are working on. Switch, start a new one, rename, import or export.' }, h('span', { class: 'cfg-name' }, cfg.meta.name), icon('chevDown', 14)),
       h('div', { class: 'menu-pop' },
