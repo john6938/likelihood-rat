@@ -1,6 +1,6 @@
 # Likelihood-rat: technology stack
 
-A summary of how Likelihood-rat is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was last deployed (12 December 2026). Live site: https://jb11.org/likelihood-rat/. Source code: https://github.com/john6938/likelihood-rat.
+A summary of how Likelihood-rat is built, for describing the software in a paper. All version numbers are those installed when version 0.8.0 was last deployed (15 December 2026). Live site: https://jb11.org/likelihood-rat/. Source code: https://github.com/john6938/likelihood-rat.
 
 ## 1. Architecture in brief
 
@@ -153,7 +153,7 @@ Parsing happens entirely in the browser.
 ## 8. Build and deployment
 
 - `npm run build` type-checks the code, then produces a static `dist/` folder: 67 files, 7.1 MB in total, most of it fonts and the corpus.
-- The main script is 586 kB (187 kB compressed), the worker script 78 kB, and the stylesheet 66 kB.
+- The main script is 586 kB (187 kB compressed), the worker script 78 kB (27 kB compressed), and the stylesheet 66 kB (16 kB compressed).
 - File names carry content hashes, so browsers never use an outdated file.
 - Vite's relative base path (`./`) lets the build run from any folder.
 - **Hosting:** an Apache web server (GoDaddy shared hosting), in the folder `public_html/likelihood-rat/`, uploaded by FTPS (FTP over TLS).

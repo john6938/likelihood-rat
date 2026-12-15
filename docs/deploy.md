@@ -16,7 +16,7 @@ Node 20 or later is needed. The built-in corpus `public/corpus/enron.json` is in
 
 ## Static hosting
 
-`dist/` is a static site: `index.html`, `assets/`, `corpus/enron.json`, `logo.svg` and `.htaccess`. It runs from any folder because Vite's `base` is `./`, and it needs no server-side code. On Apache or LiteSpeed, `.htaccess`:
+`dist/` is a static site: `index.html`, `assets/`, `corpus/enron.json`, `favicon.jpg` (the TNT logo, used for the tab icon, the title bar and the loading screen), `logo.svg` (no longer shown) and `.htaccess`. It runs from any folder because Vite's `base` is `./`, and it needs no server-side code. On Apache or LiteSpeed, `.htaccess`:
 - sets content types;
 - compresses JSON (5.4 MB → about 2 MB);
 - sets cache lifetimes;

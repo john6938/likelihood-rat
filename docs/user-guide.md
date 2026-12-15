@@ -36,7 +36,7 @@ On a first visit a **welcome screen** offers three ways in: start from a publish
   - ✕ incompatible;
   - ↻ needs review.
 - **Decision overview**: the Decision view opens on an overview of all twelve decisions, framed by the four stages. Each stage has a short description; each decision shows its question, what is chosen and its status, and links to its page. Return to the overview with **Overview of all decisions** at the top of the sidebar, the **All decisions** link above each decision, or **Overview** on decision 1.
-- **Explanations**: each decision shows a **Lay explanation** (plain language) and, below it, a **Technical explanation** (method, computation, formulas and sources). There is no level switch: both are always shown.
+- **Explanations**: each decision shows a **Lay explanation** (plain language) and, below it, a **Technical explanation** (method, computation, formulas and sources). There is no level switch: both are always shown. Everything from the lay explanation down to the justification box is framed in the colour of the decision's stage, with a thick band on the left, so you can see at a glance which stage you are in.
 - **View tabs** (steps 4 and 5): the views that belong to the step. Choose **+ view** in the selector next to them to show any second view side by side, from any step.
 - **Selected strip** (step 5): the current selection, with **Inspect in** links to the other views that show it.
 - **Explanation drawer**: opens from the ⓘ button on any option and shows its full knowledge-base entry (lay and technical explanation, formula, assumptions, advantages, limitations), with references.
