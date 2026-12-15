@@ -222,6 +222,9 @@ details.card[open] > summary { margin-bottom: 10px; }
 .param input[type=text], .param input[type=number], .param select, textarea, input.wide, input.num { background: var(--inset); border: 1px solid var(--border-2); border-radius: 6px; padding: 6px 8px; color: var(--text); width: 100%; }
 textarea { resize: vertical; min-height: 60px; }
 .note textarea { width: 100%; }
+/* Decision content (lay explanation to justification) framed in its stage colour, with a thick band on the left. */
+.decision-body { display: flex; flex-direction: column; gap: 14px; border: 2px solid var(--stage); border-left-width: 12px; border-radius: var(--radius); padding: 14px 16px; background: var(--panel); }
+.decision-body > .explain { margin-top: 0; }
 .decision-nav { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 

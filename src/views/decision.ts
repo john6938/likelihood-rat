@@ -110,6 +110,7 @@ export function renderDecision(c: ViewCtx): HTMLElement {
         h('span', { class: `req req-${def.requirement}`, 'data-tip': def.requirement === 'required' ? 'The system is incomplete without this decision.' : 'May be left empty; leaving it empty is itself a choice.' }, def.requirement === 'required' ? 'Required' : 'Optional'),
         def.select === 'multi' ? h('span', { class: 'req', 'data-tip': groups.length > 1 ? 'Choose one option per group.' : 'Choose one or more.' }, groups.length > 1 ? 'One per group' : 'Choose one or more') : null,
         h('button', { class: 'link-btn', onclick: () => openDrawer(def.id) }, icon('book', 14), ' Learn the concept'))),
+    h('div', { class: 'decision-body', style: `--stage:${STAGE_COLOURS[def.stage]}` },
     explanation(def.explain, { lead: true }),
     inapp.length ? h('div', { class: 'finding finding-review', role: 'alert' }, h('span', { class: 'finding-icon' }, icon('review', 16)),
       h('div', null, h('div', { class: 'finding-title' }, h('span', { class: 'finding-sev' }, 'Needs review'), ' An earlier change affected this decision'), inapp.map((i) => h('p', null, `“${DECISION_BY_ID[i.decision].options.find((o) => o.id === i.option)?.name}”: ${i.reason}`)))) : null,
@@ -118,7 +119,7 @@ export function renderDecision(c: ViewCtx): HTMLElement {
     findings.length ? h('div', { class: 'findings', 'aria-label': 'Compatibility feedback' }, findings.sort((a, b) => ['hard', 'soft', 'info'].indexOf(a.severity) - ['hard', 'soft', 'info'].indexOf(b.severity)).map(findingEl))
       : st.selected.length ? h('div', { class: 'finding finding-ok' }, h('span', { class: 'finding-icon' }, icon('check', 16)), h('div', null, h('div', { class: 'finding-title' }, 'No conflicts found'), h('p', null, 'Compatible does not mean empirically valid: only validation can show that.'))) : null,
     h('details', { class: 'note' }, h('summary', null, st.note ? 'Justification (written)' : 'Add a justification'),
-      h('textarea', { rows: 3, 'aria-label': 'Justification for this decision', placeholder: 'Why this choice, for this case?', onchange: (e: Event) => setNote(def.id, (e.target as HTMLTextAreaElement).value) }, st.note ?? '')),
+      h('textarea', { rows: 3, 'aria-label': 'Justification for this decision', placeholder: 'Why this choice, for this case?', onchange: (e: Event) => setNote(def.id, (e.target as HTMLTextAreaElement).value) }, st.note ?? ''))),
     h('div', { class: 'decision-nav' },
       idx === 0 ? h('button', { class: 'btn', onclick: showOverview }, icon('chevLeft'), ' Overview') : h('button', { class: 'btn', onclick: () => setDecision(DECISIONS[idx - 1].id) }, icon('chevLeft'), ' Previous'),
       h('button', { class: 'btn ghost', disabled: !st.selected.length, onclick: () => resetDecision(def.id), 'data-tip': 'Clear this decision (can be undone)' }, icon('reset', 14), ' Reset decision'),
