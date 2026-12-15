@@ -28,7 +28,6 @@ export function verbal(log10: number): { band: string; sentence: string } {
  * before use. Kept here so that the wording can be revised in one place.
  */
 export const VERBAL_CRITICISM = {
-  status: 'Draft summary of Geoffrey Morrison’s position — to be checked with him.',
   points: [
     'Bands discard information: an LR of 11 and one of 99 receive the same words, while 99 and 101 receive different words.',
     'The band boundaries (powers of ten) are conventions; nothing about the case or the reader makes them meaningful thresholds.',
@@ -36,7 +35,7 @@ export const VERBAL_CRITICISM = {
     'Words can lend authority to numbers that come from systems never validated under case-like conditions. What matters is that the LR comes from a validated system and that its performance is reported.',
     'If words are used at all, they should accompany the number, not replace it.',
   ],
-  refs: ['morrison-verbal', 'morrison2016', 'martire2013'],
+  refs: ['morrison2025', 'morrison2016', 'martire2013'],
   counterpoint: 'Proponents argue that verbal scales help courts understand findings, provided their limitations are explained (Marquis et al. 2016; ENFSI 2015).',
   counterRefs: ['marquis2016', 'enfsi2015'],
 };

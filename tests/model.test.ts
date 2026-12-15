@@ -242,6 +242,6 @@ describe('references', () => {
     expect(findCitations(t).map((m) => m.key)).toEqual(['ishihara2017', 'carne2020', 'brummer2006', 'morrison2021', 'enfsi2015', 'nini2024']);
   });
   it('every reference has a link unless it is a book without a DOI or a placeholder', () => {
-    for (const r of Object.values(REFERENCES)) if (!['mosteller1964', 'silverman1986', 'morrison-verbal'].includes(r.key)) expect(r.doi ?? r.url, r.key).toBeTruthy();
+    for (const r of Object.values(REFERENCES)) if (!['mosteller1964', 'silverman1986'].includes(r.key)) expect(r.doi ?? r.url, r.key).toBeTruthy();
   });
 });

@@ -2,8 +2,8 @@
 
 ## To verify (project lead)
 
-- [ ] **All references** in `src/kb/references.ts` (listed in [knowledge-base.md](knowledge-base.md)). Every entry has `checked: false` and shows "to verify" in the interface. DOIs were kept only for 9 entries. Add the rest once checked.
-- [ ] **Morrison's criticism of verbal scales** (`VERBAL_CRITICISM` in `src/kb/concepts.ts`): a draft summary in five points, plus a counterpoint. The reference `morrison-verbal` is a placeholder. Show it to Geoffrey Morrison.
+- [x] **All references** in `src/kb/references.ts` (listed in [knowledge-base.md](knowledge-base.md)): checked by the project lead on 15 December 2026, all marked `checked: true`. New entries start as "to verify".
+- [ ] **Morrison's criticism of verbal scales** (`VERBAL_CRITICISM` in `src/kb/concepts.ts`): a draft summary in five points, plus a counterpoint. It now cites Morrison et al. (2025), "What is the best way to present likelihood ratios?" (key `morrison2025`). The summary itself still needs to be shown to Geoffrey Morrison.
 - [ ] **LambdaG**: classified as feature-based and described only. Confirm with Andrea Nini. Check the description and formula.
 - [ ] **Published presets**: check the summaries and listed simplifications against Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024).
 - [ ] **ENFSI verbal bands** (`ENFSI_BANDS`): check the wording against ENFSI (2015).

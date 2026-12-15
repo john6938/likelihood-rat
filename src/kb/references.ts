@@ -1,9 +1,10 @@
 /**
  * Bibliography, formatted in APA 7th edition style.
  *
- * Every entry is marked `checked: false` until the project lead has verified it
- * against the original publication; the interface shows unchecked entries as
- * "to verify". DOIs and page ranges were looked up in Crossref (December 2026).
+ * Every entry was checked by the project lead against the original publication
+ * (reference list.docx, 15 December 2026). A new entry should be added with
+ * `checked: false` until it has been checked; the interface shows unchecked
+ * entries as "to verify". DOIs and page ranges were looked up in Crossref.
  * Add entries here and cite them by key; in prose, write "Surname (year)",
  * "Surname & Surname year" or "Surname et al. year" and the citation is linked.
  */
@@ -23,12 +24,16 @@ export interface Reference {
   /** Page range, or an article number. */
   pages?: string;
   edition?: string;
+  /** Book series, printed after the title (e.g. "Elements in Forensic Linguistics"). */
+  series?: string;
   publisher?: string;
   doi?: string;
   /** Link to the work when it has no DOI. */
   url?: string;
   /** A freely available copy (preprint or publisher open access), shown beside the DOI. */
   free?: string;
+  /** Text printed at the end of the reference, after the publisher (e.g. a reprint). */
+  addendum?: string;
   /** Name used in in-text citations when it differs (e.g. a group author's abbreviation). */
   cite?: string;
   note?: string;
@@ -42,7 +47,7 @@ const parseAuthors = (s: string): [string, string][] => s.split(';').map((a) => 
   const [sur, ini = ''] = a.split(',').map((x) => x.trim());
   return [sur, ini];
 });
-const R = (r: In): Reference => ({ checked: false, ...r, authors: parseAuthors(r.authors) });
+const R = (r: In): Reference => ({ checked: true, ...r, authors: parseAuthors(r.authors) });
 
 export const REFERENCES: Record<string, Reference> = Object.fromEntries([
   R({ key: 'aitken2004', kind: 'article', authors: 'Aitken, C. G. G.; Lucy, D.', year: 2004, title: 'Evaluation of trace evidence in the form of multivariate data', source: 'Journal of the Royal Statistical Society: Series C (Applied Statistics)', volume: '53', issue: '1', pages: '109–122', doi: '10.1046/j.0035-9254.2003.05271.x' }),
@@ -55,7 +60,7 @@ export const REFERENCES: Record<string, Reference> = Object.fromEntries([
   R({ key: 'evett1998', kind: 'article', authors: 'Evett, I. W.', year: 1998, title: 'Towards a uniform framework for reporting opinions in forensic science casework', source: 'Science & Justice', volume: '38', issue: '3', pages: '198–202', doi: '10.1016/S1355-0306(98)72105-7' }),
   R({ key: 'evert2017', kind: 'article', authors: 'Evert, S.; Proisl, T.; Jannidis, F.; Reger, I.; Pielström, S.; Schöch, C.; Vitt, T.', year: 2017, title: 'Understanding and explaining Delta measures for authorship attribution', source: 'Digital Scholarship in the Humanities', volume: '32', issue: 'Suppl. 2', pages: 'ii4–ii16', doi: '10.1093/llc/fqx023' }),
   R({ key: 'fawcett2006', kind: 'article', authors: 'Fawcett, T.', year: 2006, title: 'An introduction to ROC analysis', source: 'Pattern Recognition Letters', volume: '27', issue: '8', pages: '861–874', doi: '10.1016/j.patrec.2005.10.010' }),
-  R({ key: 'grant2022', kind: 'book', authors: 'Grant, T.', year: 2022, title: 'The idea of progress in forensic authorship analysis', publisher: 'Cambridge University Press', doi: '10.1017/9781108974714', note: 'Elements in Forensic Linguistics.' }),
+  R({ key: 'grant2022', kind: 'book', authors: 'Grant, T.', year: 2022, title: 'The idea of progress in forensic authorship analysis', publisher: 'Cambridge University Press', doi: '10.1017/9781108974714', series: 'Elements in Forensic Linguistics' }),
   R({ key: 'ishihara2014', kind: 'article', authors: 'Ishihara, S.', year: 2014, title: 'A likelihood ratio-based evaluation of strength of authorship attribution evidence in SMS messages using N-grams', source: 'International Journal of Speech, Language and the Law', volume: '21', issue: '1', pages: '23–49', doi: '10.1558/ijsll.v21i1.23' }),
   R({ key: 'ishihara2017', kind: 'article', authors: 'Ishihara, S.', year: 2017, title: 'Strength of linguistic text evidence: A fused forensic text comparison system', source: 'Forensic Science International', volume: '278', pages: '184–197', doi: '10.1016/j.forsciint.2017.06.040' }),
   R({ key: 'ishihara2021', kind: 'article', authors: 'Ishihara, S.', year: 2021, title: 'Score-based likelihood ratios for linguistic text evidence with a bag-of-words model', source: 'Forensic Science International', volume: '327', pages: 'Article 110980', doi: '10.1016/j.forsciint.2021.110980' }),
@@ -69,13 +74,13 @@ export const REFERENCES: Record<string, Reference> = Object.fromEntries([
   R({ key: 'morrison2016', kind: 'article', authors: 'Morrison, G. S.; Enzinger, E.', year: 2016, title: 'What should a forensic practitioner’s likelihood ratio be?', source: 'Science & Justice', volume: '56', issue: '5', pages: '374–379', doi: '10.1016/j.scijus.2016.05.007' }),
   R({ key: 'morrison2018', kind: 'article', authors: 'Morrison, G. S.; Enzinger, E.', year: 2018, title: 'Score based procedures for the calculation of forensic likelihood ratios – Scores should take account of both similarity and typicality', source: 'Science & Justice', volume: '58', issue: '1', pages: '47–58', doi: '10.1016/j.scijus.2017.06.005' }),
   R({ key: 'morrison2021', kind: 'article', authors: 'Morrison, G. S.; Enzinger, E.; Hughes, V.; Jessen, M.; Meuwly, D.; Neumann, C.; Planting, S.; Thompson, W. C.; van der Vloed, D.; Ypma, R. J. F.; Zhang, C.; Anonymous, A.; Anonymous, B.', year: 2021, title: 'Consensus on validation of forensic voice comparison', source: 'Science & Justice', volume: '61', issue: '3', pages: '299–309', doi: '10.1016/j.scijus.2021.02.002' }),
-  R({ key: 'morrison-verbal', kind: 'placeholder', authors: 'Morrison, G. S.', year: 'n.d.', title: 'Criticism of verbal expressions of likelihood ratios (publication to be confirmed with the author)', note: 'Placeholder: the summary of the criticism in Likelihood-rat is drafted from Morrison’s published position and must be checked with him.' }),
+  R({ key: 'morrison2025', kind: 'article', authors: 'Morrison, G. S.; Bali, A. S.; Martire, K. A.; Grady, R. H.; Thompson, W. C.', year: 2025, title: 'What is the best way to present likelihood ratios? A review of past research and recommendations for future research', source: 'Science & Justice', volume: '65', issue: '6', pages: 'Article 101342', doi: '10.1016/j.scijus.2025.101342' }),
   R({ key: 'mosteller1964', kind: 'book', authors: 'Mosteller, F.; Wallace, D. L.', year: 1964, title: 'Inference and disputed authorship: The Federalist', publisher: 'Addison-Wesley' }),
-  R({ key: 'nini2023', kind: 'book', authors: 'Nini, A.', year: 2023, title: 'A theory of linguistic individuality for authorship analysis', publisher: 'Cambridge University Press', doi: '10.1017/9781108974851', note: 'Elements in Forensic Linguistics.' }),
+  R({ key: 'nini2023', kind: 'book', authors: 'Nini, A.', year: 2023, title: 'A theory of linguistic individuality for authorship analysis', publisher: 'Cambridge University Press', doi: '10.1017/9781108974851', series: 'Elements in Forensic Linguistics' }),
   R({ key: 'nini2024', kind: 'article', authors: 'Nini, A.; Halvani, O.; Graner, L.; Titze, S.; Gherardi, V.; Ishihara, S.', year: 2026, title: 'Grammar as a behavioral biometric: Using cognitively motivated grammar models for authorship verification', source: 'Humanities and Social Sciences Communications', volume: '13', pages: 'Article 455', doi: '10.1057/s41599-025-06340-3', free: 'https://arxiv.org/abs/2403.08462', note: 'First circulated in 2024 as the arXiv preprint “Authorship verification based on the likelihood ratio of grammar models” (arXiv:2403.08462).' }),
   R({ key: 'robertson2016', kind: 'book', authors: 'Robertson, B.; Vignaux, G. A.; Berger, C. E. H.', year: 2016, title: 'Interpreting evidence: Evaluating forensic science in the courtroom', edition: '2nd', publisher: 'Wiley', doi: '10.1002/9781118492475' }),
   R({ key: 'salton1988', kind: 'article', authors: 'Salton, G.; Buckley, C.', year: 1988, title: 'Term-weighting approaches in automatic text retrieval', source: 'Information Processing & Management', volume: '24', issue: '5', pages: '513–523', doi: '10.1016/0306-4573(88)90021-0' }),
-  R({ key: 'silverman1986', kind: 'book', authors: 'Silverman, B. W.', year: 1986, title: 'Density estimation for statistics and data analysis', publisher: 'Chapman and Hall', note: 'Reprinted by Routledge in 2018 (https://doi.org/10.1201/9781315140919).' }),
+  R({ key: 'silverman1986', kind: 'book', authors: 'Silverman, B. W.', year: 1986, title: 'Density estimation for statistics and data analysis', publisher: 'Chapman and Hall', addendum: 'Reprinted by Routledge in 2018 (https://doi.org/10.1201/9781315140919).' }),
   R({ key: 'stamatatos2009', kind: 'article', authors: 'Stamatatos, E.', year: 2009, title: 'A survey of modern authorship attribution methods', source: 'Journal of the American Society for Information Science and Technology', volume: '60', issue: '3', pages: '538–556', doi: '10.1002/asi.21001' }),
   R({ key: 'stamatatos2017', kind: 'chapter', authors: 'Stamatatos, E.', year: 2017, title: 'Authorship attribution using text distortion', source: 'Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics: Volume 1, Long Papers', pages: '1138–1149', publisher: 'Association for Computational Linguistics', doi: '10.18653/v1/E17-1107' }),
   R({ key: 'thompson1987', kind: 'article', authors: 'Thompson, W. C.; Schumann, E. L.', year: 1987, title: 'Interpretation of statistical evidence in criminal trials: The prosecutor’s fallacy and the defense attorney’s fallacy', source: 'Law and Human Behavior', volume: '11', issue: '3', pages: '167–187', doi: '10.1007/BF01044641' }),
@@ -124,7 +129,7 @@ export function apaSegments(r: Reference): Seg[] {
       break;
     }
     case 'book':
-      out.push({ t: r.title, i: true }, { t: `${ed}. ${r.publisher ? end(r.publisher) : ''}`.trimEnd() });
+      out.push({ t: r.title, i: true }, { t: `${ed}.${r.series ? ` ${end(r.series)}` : ''} ${r.publisher ? end(r.publisher) : ''}`.trimEnd() });
       break;
     case 'chapter':
       out.push({ t: `${end(r.title)} In ` }, { t: r.source ?? '', i: true }, { t: `${r.pages ? ` (${pagesText(r.pages)})` : ''}.${r.publisher ? ` ${end(r.publisher)}` : ''}` });
@@ -135,6 +140,7 @@ export function apaSegments(r: Reference): Seg[] {
     default:
       out.push({ t: r.title, i: true }, { t: '.' });
   }
+  if (r.addendum) out.push({ t: ` ${r.addendum}` });
   return out;
 }
 

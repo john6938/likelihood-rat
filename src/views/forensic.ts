@@ -82,7 +82,6 @@ export function renderForensic(c: ViewCtx): HTMLElement {
 
 function criticismBody() {
   return [
-    h('p', { class: 'small muted' }, VERBAL_CRITICISM.status),
     h('ul', null, VERBAL_CRITICISM.points.map((p) => h('li', null, prose(p)))),
     h('p', { class: 'small' }, prose(VERBAL_CRITICISM.counterpoint)),
     h('p', { class: 'small muted' }, 'Sources: ', citeList([...VERBAL_CRITICISM.refs, ...VERBAL_CRITICISM.counterRefs]), '.'),

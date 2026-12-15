@@ -352,7 +352,7 @@ export const DECISIONS: DecisionDef[] = [
         explain: { lay: 'The most precise statement of strength of evidence.', technical: ['Should be accompanied by the propositions and validation results.', 'Morrison argues for numeric reporting from validated systems, without verbal glosses.'] }, refs: ['morrison2016'] },
       { id: 'verbal', name: 'Verbal scale (ENFSI 2015)', status: 'executable', short: 'Translate the LR into words such as "moderate support".',
         explain: { lay: 'Words instead of numbers, e.g. "moderately strong support".', technical: ['ENFSI bands: 2–10 weak, 10–100 moderate, 100–1,000 moderately strong, 1,000–10,000 strong, 10,000–1,000,000 very strong, > 1,000,000 extremely strong support.', 'Criticised (Morrison) because bands discard information, cut-offs are arbitrary, and lay readers interpret the words inconsistently (Martire et al. 2013). See the Forensic view.'] },
-        refs: ['enfsi2015', 'marquis2016', 'martire2013', 'morrison-verbal'] },
+        refs: ['enfsi2015', 'marquis2016', 'martire2013', 'morrison2025'] },
       { id: 'posterior', name: 'Posterior illustration (prior × LR)', status: 'executable', short: 'Show how the LR would change a range of prior odds, without choosing a prior.',
         explain: { lay: 'Demonstrates that the same LR leads to very different conclusions depending on the starting point.', technical: ['For teaching: the prior is not the analyst’s to set.', 'Posterior odds = LR × prior odds, shown for a range of priors as natural frequencies.'] }, refs: ['robertson2016'] },
       { id: 'categorical', name: 'Categorical conclusion ("is / is not the author")', status: 'described', short: 'A yes/no identification.',
