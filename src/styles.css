@@ -515,7 +515,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .6); }
 .explain-part { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); }
 .explain-part h4 { margin: 0 0 4px; }
 .explain-part p { margin: 4px 0 0; }
-.explain-lay { border-left: 3px solid var(--primary); }
+.explain-lay { border-left: 3px solid var(--border-2); }
 .explain-tech { border-left: 3px solid var(--border-2); }
 .explain-tech p { font-size: 13.5px; }
 

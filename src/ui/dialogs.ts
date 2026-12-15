@@ -333,7 +333,7 @@ function help() {
     h('p', { class: 'small' }, 'Tab moves between controls, Enter or Space activates, Esc closes. Ctrl+Z / Ctrl+Y undo and redo. Tooltips also appear on keyboard focus.'),
     h('h3', { class: 'sub-title' }, 'Glossary'),
     h('dl', { class: 'kv glossary' }, Object.entries(GLOSSARY).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
-    h('p', { class: 'small muted' }, 'Likelihood-rat v0.1 · jb11.org/likelihood-rat'));
+    h('p', { class: 'small muted' }, 'Likelihood-rat v0.8 · jb11.org/likelihood-rat'));
 }
 
 let scrolledTo: string | null = null;
@@ -357,9 +357,7 @@ function references() {
     scrolledTo = focus;
     requestAnimationFrame(() => document.getElementById(`ref-${focus}`)?.scrollIntoView({ block: 'center' }));
   }
-  const withLink = keys.filter((k) => REFERENCES[k].doi || REFERENCES[k].url).length;
   return shell('References',
-    h('p', { class: 'small muted' }, `${keys.length} works, in APA (7th edition) style. ${withLink} link to the work itself: through its DOI where it has one, otherwise to the publisher or archive. Links open in a new tab; some publishers require a subscription, and “free copy” marks an openly available version. Entries marked “to verify” have not yet been checked against the original publication.`),
     h('ul', { class: 'refs refs-full' }, keys.map((k) => refEntry(REFERENCES[k], k === focus))));
 }
 

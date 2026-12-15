@@ -66,7 +66,7 @@ function build(): HTMLElement[] {
     stepper(),
     h('div', { class: `layout ${withSidebar ? '' : 'no-side'}` }, withSidebar ? sidebar() : null, main, renderDrawer()),
     h('footer', { class: 'footer' },
-      h('span', null, 'Likelihood-rat v0.1 · John Blake, Aston University · runs entirely in your browser; no text leaves this computer'),
+      h('span', null, 'Likelihood-rat v0.8 · John Blake, Aston University · runs entirely in your browser; no text leaves this computer'),
       h('span', null, 'A teaching and research tool. Not validated for casework.')),
     state.toast ? h('div', { class: 'toast', role: 'status' }, h('strong', null, state.toast.title), state.toast.body ? h('div', { class: 'small' }, state.toast.body) : null) : null,
   ].filter(Boolean) as HTMLElement[];
