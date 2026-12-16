@@ -76,7 +76,7 @@ How texts become numbers.
 | Part-of-speech n-grams | described only | Sequences of grammatical categories (e.g. DET ADJ NOUN). |
 | Synthetic feature counts | simulation only | Counts generated from the simulation settings instead of extracted from texts. |
 
-Parameters: `char.n` (Character n, default 3); `word.n` (Word n-gram, default 1); `topK` (Vocabulary size (per open feature type), default 200); `lowercase` (Lowercase, default true).
+Parameters: `char.n` (n-gram length, default 3); `word.n` (Word n-gram, default 1); `topK` (Vocabulary size (per open feature type), default 200); `lowercase` (Lowercase, default true).
 
 ### 5. Feature representation
 

@@ -12,7 +12,7 @@
 
 - [ ] **LambdaG implementation**: A (tagger-free), or A then B (bundled POS tagger). Andrea Nini's view would help.
 - [ ] **Dirichlet-multinomial model**: add it or not.
-- [ ] **Relabel "Character n"** in the settings: offered, not yet answered.
+- [x] **Relabel "Character n"**: renamed "n-gram length" (16 December 2026).
 - [ ] **Old builds** at jb11.org/ratview and jb11.org/hood-rat: the project lead will delete them.
 - [ ] **`reference list.docx`** in the repository folder is not committed: keep it out of Git or add it.
 - [ ] **`docs/tech-stack.md`**: update the version, date and sizes again if the software changes before the paper is submitted (last updated for v0.8.0, 15 December 2026).

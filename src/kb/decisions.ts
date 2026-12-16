@@ -106,7 +106,7 @@ export const DECISIONS: DecisionDef[] = [
     },
     refs: ['stamatatos2009', 'mosteller1964'],
     params: [
-      { id: 'char.n', label: 'Character n', type: 'number', default: 3, min: 1, max: 6, step: 1, when: 'char-ngrams', tooltip: 'Length of character sequences, e.g. 3 gives "the", "he ", "e c"…' },
+      { id: 'char.n', label: 'n-gram length', type: 'number', default: 3, min: 1, max: 6, step: 1, when: 'char-ngrams', tooltip: 'Length of character sequences, e.g. 3 gives "the", "he ", "e c"…' },
       { id: 'word.n', label: 'Word n-gram', type: 'select', default: 1, choices: [{ value: '1', label: 'Unigram (single words)' }, { value: '2', label: 'Bigram (word pairs)' }, { value: '3', label: 'Trigram (word triples)' }], when: 'word-ngrams', tooltip: 'How many consecutive words make one feature: unigrams count single words (“the”), bigrams count pairs (“of the”), trigrams count triples (“one of the”).' },
       { id: 'topK', label: 'Vocabulary size (per open feature type)', type: 'number', default: 200, min: 10, max: 2000, step: 10, tooltip: 'How many of the most frequent n-grams (in training data) are kept.' },
       { id: 'lowercase', label: 'Lowercase', type: 'boolean', default: true, tooltip: 'Treat "The" and "the" as the same feature.' },
