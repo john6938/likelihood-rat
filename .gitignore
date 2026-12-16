@@ -21,3 +21,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Project lead's checked reference list (kept up to date with src/kb/references.ts, not published)
+reference list.docx

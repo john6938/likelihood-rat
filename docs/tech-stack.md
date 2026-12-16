@@ -1,6 +1,6 @@
 # Likelihood-rat: technology stack
 
-A summary of how Likelihood-rat is built, for describing the software in a paper. All version numbers are those installed when version 0.8.0 was last deployed (15 December 2026). Live site: https://jb11.org/likelihood-rat/. Source code: https://github.com/john6938/likelihood-rat.
+A summary of how Likelihood-rat is built, for describing the software in a paper. All version numbers are those installed for version 0.9.0 (16 December 2026). Live site: https://jb11.org/likelihood-rat/. Source code: https://github.com/john6938/likelihood-rat.
 
 ## 1. Architecture in brief
 

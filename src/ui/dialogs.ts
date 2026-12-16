@@ -76,14 +76,14 @@ function presets() {
 
 /** The starting points: blank, published, conventional and problematic systems. `after` runs once one is chosen. */
 export function presetChooser(after: () => void): HTMLElement[] {
-  const group = (kind: string, title: string, note: string) => h('section', null, h('h3', { class: 'sub-title' }, title), h('p', { class: 'small muted' }, note),
+  const group = (kind: string, title: string, note: string) => h('section', null, h('h3', { class: 'sub-title preset-group' }, title), h('p', { class: 'small muted' }, note),
     PRESETS.filter((p) => p.kind === kind).map((p) => h('div', { class: 'preset' },
       h('div', null, h('strong', null, p.name), h('p', { class: 'small' }, prose(p.summary)),
         p.refs?.length ? h('p', { class: 'small muted' }, 'Based on ', citeList(p.refs), '.') : null,
         p.deviations?.length ? h('details', { class: 'small' }, h('summary', null, 'Simplifications and deviations'), h('ul', null, p.deviations.map((x) => h('li', null, prose(x))))) : null),
       h('button', { class: 'btn', onclick: () => { newFromPreset(p.id); after(); } }, 'Use'))));
   return [
-    h('section', null, h('h3', { class: 'sub-title' }, 'From scratch'),
+    h('section', null, h('h3', { class: 'sub-title preset-group' }, 'From scratch'),
       h('div', { class: 'preset' },
         h('div', null, h('strong', null, 'Blank configuration'), h('p', { class: 'small' }, 'No decisions made. You make each of the twelve decisions yourself in step 3.')),
         h('button', { class: 'btn', onclick: () => { newBlank(); after(); } }, 'Use'))),
@@ -333,7 +333,7 @@ function help() {
     h('p', { class: 'small' }, 'Tab moves between controls, Enter or Space activates, Esc closes. Ctrl+Z / Ctrl+Y undo and redo. Tooltips also appear on keyboard focus.'),
     h('h3', { class: 'sub-title' }, 'Glossary'),
     h('dl', { class: 'kv glossary' }, Object.entries(GLOSSARY).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
-    h('p', { class: 'small muted' }, 'Likelihood-rat v0.8 · jb11.org/likelihood-rat'));
+    h('p', { class: 'small muted' }, 'Likelihood-rat v0.9 · jb11.org/likelihood-rat'));
 }
 
 let scrolledTo: string | null = null;

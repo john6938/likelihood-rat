@@ -15,8 +15,8 @@
 - [ ] **Dirichlet-multinomial model**: add it or not.
 - [x] **Relabel "Character n"**: renamed "n-gram length" (16 December 2026).
 - [ ] **Old builds** at jb11.org/ratview and jb11.org/hood-rat: the project lead will delete them.
-- [ ] **`reference list.docx`** in the repository folder is not committed: keep it out of Git or add it.
-- [ ] **`docs/tech-stack.md`**: update the version, date and sizes again if the software changes before the paper is submitted (last updated for v0.8.0, 15 December 2026).
+- [x] **`reference list.docx`**: kept out of Git (`.gitignore`), and kept up to date with every reference the app cites (16 December 2026). New entries are in red until checked.
+- [ ] **`docs/tech-stack.md`**: update the version, date and sizes again if the software changes before the paper is submitted (last updated for v0.9.0, 16 December 2026).
 
 ## Methodological limitations
 

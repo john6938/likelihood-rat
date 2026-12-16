@@ -127,7 +127,7 @@ How numbers become likelihood ratios.
 |---|---|---|
 | Score-based | executable | Compare texts with one similarity score, then convert the score into an LR. |
 | Feature-based | executable | Model the probability of the observed features under each proposition directly. |
-| Hybrid (fusion) | executable | Run a feature-based and a score-based subsystem, then fuse their outputs into one LR. |
+| Hybrid (feature-based + score-based) | executable | Two subsystems, one feature-based and one score-based, whose outputs are combined into one LR by fusion (decision 9). |
 
 ### 8. Modelling
 
