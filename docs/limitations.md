@@ -5,7 +5,7 @@
 - [x] **All references** in `src/kb/references.ts` (listed in [knowledge-base.md](knowledge-base.md)): checked by the project lead on 15 December 2026, all marked `checked: true`. New entries start as "to verify".
 - [ ] **Morrison's criticism of verbal scales** (`VERBAL_CRITICISM` in `src/kb/concepts.ts`): a draft summary in five points, plus a counterpoint. It now cites Morrison et al. (2025), "What is the best way to present likelihood ratios?" (key `morrison2025`). The summary itself still needs to be shown to Geoffrey Morrison.
 - [ ] **LambdaG**: now executable (16 December 2026), classified as feature-based. Confirm the classification with Andrea Nini, and check the description, formulas and the simplifications listed in the preset.
-- [ ] **New references** (marked "to verify"): Halvani & Graner (2021, POSNoise), Kneser & Ney (1995), Chen & Goodman (1999), Minka (2000), Madsen et al. (2005).
+- [x] **New references**: Halvani & Graner (2021), Kneser & Ney (1995), Chen & Goodman (1999), Minka (2000) and Madsen et al. (2005) checked by the project lead on 16 December 2026; all references are now marked `checked: true`.
 - [ ] **Dirichlet-multinomial and MVKD**: now executable (16 December 2026). Check the descriptions and formulas, and the two new conventional presets.
 - [ ] **Published presets**: check the summaries and listed simplifications against Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024). These could also be confirmed with Shunichi Ishihara and Andrea Nini.
 - [ ] **ENFSI verbal bands** (`ENFSI_BANDS`): check the wording against ENFSI (2015).
