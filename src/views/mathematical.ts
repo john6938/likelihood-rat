@@ -57,7 +57,7 @@ function worked(c: ViewCtx): HTMLElement {
   const x2 = arch === 'hybrid' ? cs.score : undefined;
   const lines: HTMLElement[] = [];
   const inputName = arch === 'score' ? 's' : 'y';
-  if (arch !== 'score') lines.push(tex(`y = \\ln\\mathrm{LR}_{\\text{Poisson}} = ${fmt(cs.uncalibratedLnLR!, 3)}\\quad(\\text{uncalibrated})`, true));
+  if (arch !== 'score') lines.push(tex(c.r?.lambdaG ? `y = \\lambda_G = ${fmt(cs.uncalibratedLnLR!, 3)}\\quad(\\text{LambdaG, uncalibrated})` : `y = \\ln\\mathrm{LR}_{\\text{Poisson}} = ${fmt(cs.uncalibratedLnLR!, 3)}\\quad(\\text{uncalibrated})`, true));
   if (arch !== 'feature') lines.push(tex(`s = \\text{${r.scoreFn}}(x_Q, x_K) = ${fmt(cs.score!, 4)}`, true));
   const cal = r.calibration;
   if (cal.logistic && cal.logistic.b.length === 1) lines.push(tex(`\\ln\\mathrm{LR} = a + b\\,${inputName} = ${fmt(cal.logistic.a, 3)} + ${fmt(cal.logistic.b[0], 3)} \\times ${fmt(x1, 4)} = ${fmt(lnLRAt(r, x1), 3)}`, true));

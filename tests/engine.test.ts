@@ -71,7 +71,9 @@ describe('simulation', () => {
     expect(r.summary.eer).toBeLessThan(0.3);
   });
   it('blocks execution when a method is only described', () => {
-    expect(assess(configFromPreset('nini-lambdag')).blockers.length).toBeGreaterThan(0);
+    const c = configFromPreset('carne-poisson');
+    c.decisions.modelling.selected = ['dirichlet-multinomial'];
+    expect(assess(c).blockers.length).toBeGreaterThan(0);
   });
 });
 

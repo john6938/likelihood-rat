@@ -12,8 +12,8 @@ let showProcessed = true;
 const TYPE_LABEL: Record<string, string> = { fw: 'function word', p: 'punctuation', sim: 'synthetic feature' };
 export const featureLabel = (k: string) => {
   const t = keyType(k), v = keyValue(k);
-  const shown = t.startsWith('c') ? `“${v.replace(/ /g, '␣')}”` : t === 'p' ? `“${v}”` : `“${v}”`;
-  return { shown, type: TYPE_LABEL[t] ?? (t.startsWith('c') ? `character ${t.slice(1)}-gram` : `word ${t.slice(1)}-gram`) };
+  const shown = t.startsWith('c') ? `“${v.replace(/ /g, '␣')}”` : `“${v}”`;
+  return { shown, type: TYPE_LABEL[t] ?? (t.startsWith('pos') ? `part-of-speech ${t.slice(3)}-gram` : t.startsWith('c') ? `character ${t.slice(1)}-gram` : `word ${t.slice(1)}-gram`) };
 };
 
 function highlighted(text: string, ranges: [number, number][]): HTMLElement {
@@ -88,7 +88,8 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
   vline(f, kv, { stroke: DA, 'stroke-width': 2.5, 'stroke-dasharray': '5 3' });
   const typical = r.population.sd[j] > 0 ? (qv / 1000 - r.population.mean[j]) / r.population.sd[j] : 0;
 
-  const contribNote = arch === 'feature' ? 'Contributions to the uncalibrated Poisson log LR. They add up exactly — but only because the model assumes independent features, which is not true of real texts.'
+  const contribNote = r.lambdaG ? (arch === 'hybrid' ? 'LambdaG reads the texts directly, so these features feed only the score-based subsystem. See the token-by-token λG above.' : 'LambdaG reads the texts directly: these features are shown for exploration and do not change its LR. See the token-by-token λG above.')
+    : arch === 'feature' ? 'Contributions to the uncalibrated Poisson log LR. They add up exactly — but only because the model assumes independent features, which is not true of real texts.'
     : arch === 'hybrid' ? 'Contributions are shown for the Poisson subsystem only. After fusion, the contribution of an individual feature cannot be isolated.'
       : 'This score-based system compares whole vectors: the contribution of a single feature to the LR cannot be isolated, because the LR depends on the calibration data, not on the features directly.';
 
@@ -101,8 +102,9 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
           h('input', { type: 'checkbox', checked: showProcessed, onchange: () => { showProcessed = !showProcessed; notify(); } }), ' As the system sees it') : null),
       simulation ? h('p', { class: 'banner' }, icon('info'), 'Simulation mode: documents are synthetic counts, so there is no text to show. The table below lists the synthetic features.') :
         h('div', { class: 'texts' },
-          h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line sa' }), 'Questioned text'), highlighted(qText ?? '', occurrences(qText ?? '', selKey))),
-          h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line da' }), cs.k?.docs ? `Known texts (${cs.k.docs.length} documents, pooled)` : 'Known text'), highlighted(kText ?? '', occurrences(kText ?? '', selKey)))),
+          h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line sa' }), 'Questioned text'), highlighted(qText ?? '', occurrences(qText ?? '', selKey, true, showProcessed || cs.qRaw === cs.qText ? cs.qTags : undefined))),
+          h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line da' }), cs.k?.docs ? `Known texts (${cs.k.docs.length} documents, pooled)` : 'Known text'), highlighted(kText ?? '', occurrences(kText ?? '', selKey, true, showProcessed || cs.kRaw === cs.kText ? cs.kTags : undefined)))),
+      r.lambdaG && cs.lambdaG ? lambdaGPanel(c) : null,
       h('div', { class: 'ling-grid' },
         h('div', null,
           h('div', { class: 'row-head' }, h('h3', { class: 'sub-title' }, `Features (${keys.length} in the vocabulary)`),
@@ -144,4 +146,30 @@ function vectorStrip(q: number[], k: number[], keys: string[], selKey: string): 
     h('div', { class: 'vrow' }, h('span', { class: 'vlab' }, 'Q'), q.slice(0, n).map(cell)),
     h('div', { class: 'vrow' }, h('span', { class: 'vlab' }, 'K'), k.slice(0, n).map(cell)),
     h('p', { class: 'small muted' }, `Each cell is one feature (first ${n} of ${q.length}); darker = larger value. Similar patterns of shading = similar vectors.`));
+}
+
+/** LambdaG: the questioned text as the grammar models see it, each token shaded by its λG. */
+function lambdaGPanel(c: ViewCtx): HTMLElement {
+  const r = c.r!, cs = r.case!, lg = cs.lambdaG!, set = r.lambdaG!;
+  const max = Math.max(1e-9, ...lg.sentences.flatMap((s) => s.terms.map(Math.abs)));
+  const shade = (v: number) => {
+    const a = Math.min(1, Math.abs(v) / max);
+    return `background:${v >= 0 ? `rgba(61,143,224,${0.1 + 0.75 * a})` : `rgba(217,138,38,${0.1 + 0.75 * a})`}`;
+  };
+  const fmt = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(2);
+  const sentences = lg.sentences.map((s) => {
+    const sum = s.terms.reduce((a, v) => a + v, 0);
+    return h('div', { class: 'lg-sent' },
+      h('span', { class: 'lg-sum', 'data-tip': 'λG of this sentence (sum of its tokens)' }, fmt(sum)),
+      s.noise.map((w, i) => h('span', { class: 'lg-tok', style: shade(s.terms[i]), 'data-tip': `${s.words[i]}${s.words[i] === w ? '' : ` → ${w}`}: λG ${fmt(s.terms[i])}` }, w)),
+      h('span', { class: 'lg-tok lg-eos', style: shade(s.terms[s.noise.length]), 'data-tip': `End of sentence: λG ${fmt(s.terms[s.noise.length])}` }, '¶'));
+  });
+  return h('section', { class: 'lg-panel' },
+    h('h3', { class: 'sub-title' }, 'LambdaG: the questioned text as the grammar models see it'),
+    h('p', { class: 'small' },
+      set.noise === 'tagged' ? 'Function words and punctuation are kept; every other word is replaced by its word class (POSNoise, with the tagger). ' : 'Function words and punctuation are kept; every other word is replaced by * (tagger-free POSNoise). ',
+      `Each token is shaded by its λG: blue where the known author’s grammar model (order N = ${set.n}) predicts it better than the ${set.r} reference models do on average, orange where they predict it better. Hover over a token to see the original word.`),
+    h('div', { class: 'lg-text', tabindex: '0', 'aria-label': 'Questioned text in POSNoise form, shaded by λG' }, sentences),
+    h('p', { class: 'result-line' }, `λG = ${fmt(lg.total)} (natural log, uncalibrated) over ${lg.sentences.length} sentences. Known material: ${lg.knownSentences} sentences; each reference model: ${lg.refSize} sentences sampled from ${set.poolSentences.toLocaleString('en-GB')} training sentences. After calibration: log₁₀ LR = ${cs.log10LR.toFixed(2)}.`),
+    h('p', { class: 'small muted caveat' }, icon('info', 14), ' ', 'The token values add up to λG exactly, because the models treat sentences as independent and predict each token from the N − 1 before it.'));
 }

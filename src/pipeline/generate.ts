@@ -128,7 +128,24 @@ export function generatePipeline(c: Config): Pipeline {
   }
   // Column 5: model (feature-based branch on sub-row 0, score branch on sub-row 1 when hybrid)
   const subF = 0, subS = a === 'hybrid' ? 1 : 0;
-  if (useF) {
+  if (useF && fModel === 'lambdag') {
+    // LambdaG reads the texts (after length control) and makes its own tokens with POSNoise.
+    const noise = c.decisions.modelling.params['lambdag.noise'] === 'plain' ? 'tagger-free' : 'with the tagger';
+    add({ id: 'train:bg', lane: 'train', col: 5, sub: subF, kind: 'fit', label: 'Reference grammar models', sub_label: `LambdaG · POSNoise ${noise}`, decisions: ['modelling', 'population'], options: ['lambdag'],
+      status: statusOf(c, 'modelling', ['lambdag']), inType: 'texts', outType: 'counts', params: { ...c.decisions.modelling.params },
+      description: 'Puts every training text through POSNoise and splits it into sentences. These sentences are the reference pool: each reference grammar model is an n-gram model fitted to a random sample of them, as many as the known material has.',
+      pseudocode: 'pool ← sentences(POSNoise(training texts))\nfor j in 1..r:\n  G_j ← KneserNey_N(sample(pool, |S_known|))', code: 'lambdag' });
+    link(prevCol('train'), 'train:bg', 'texts');
+    for (const lane of ['cal', 'test', 'case'] as Lane[]) {
+      add({ id: `${lane}:fmodel`, lane, col: 5, sub: subF, kind: 'process', label: 'LambdaG (λG)',
+        sub_label: lane === 'case' ? 'Case comparison' : 'Pairwise comparisons', decisions: ['modelling', 'architecture'], options: ['lambdag'],
+        status: statusOf(c, 'modelling', ['lambdag']), inType: 'texts', outType: 'uncalibrated-llr', params: { ...c.decisions.modelling.params },
+        description: 'For each pair (questioned, known): fit a grammar model G_A to the known text, then add up, over every token of the questioned text, ln P(token | G_A) minus the mean of ln P(token | G_j) over the reference models.',
+        pseudocode: 'for each pair (Q, K):\n  G_A ← KneserNey_N(sentences(POSNoise(K)))\n  λG ← Σ_tokens of Q [ln P_A − mean_j ln P_j]', code: 'lambdag' });
+      link(prevCol(lane), `${lane}:fmodel`, 'texts');
+      link('train:bg', `${lane}:fmodel`, 'counts', true);
+    }
+  } else if (useF) {
     add({ id: 'train:bg', lane: 'train', col: 5, sub: subF, kind: 'fit', label: 'Population rates μ', sub_label: name('modelling', fModel), decisions: ['modelling', 'population'], options: fModel ? [fModel] : [],
       status: statusOf(c, 'modelling', fModel ? [fModel] : []), inType: 'counts', outType: 'counts', params: { ...c.decisions.modelling.params },
       description: 'Estimates each feature’s rate in the background population from the training documents.', pseudocode: 'μ_j ← (Σ counts_j + 0.5) / (Σ units_j + 1)  over training docs', code: 'poisson' });

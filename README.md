@@ -13,12 +13,12 @@ It shows every system from eight synchronised perspectives: Decision, Pipeline, 
 - **Runs entirely in your browser.** No texts or configurations are sent to a server.
 - **Three data modes, never mixed:** illustrative examples, simulated data, and empirical results on real texts. The built-in corpus is the Enron sent-email corpus: 120 authors and 1,843 documents of 500 words. You can also upload your own corpus.
 - **Executable methods** are implemented and tested against NumPy, SciPy and scikit-learn:
-  - features: character and word n-grams, function words, punctuation;
+  - features: character and word n-grams, function words, punctuation, part-of-speech n-grams (tagged in the browser by winkNLP);
   - representations: counts, relative frequencies, binary, TF-IDF, z-scores;
-  - models: the Poisson feature-based LR; cosine, Euclidean and Manhattan scores;
+  - models: the Poisson feature-based LR and LambdaG (grammar models, after Nini et al. 2024); cosine, Euclidean and Manhattan scores;
   - calibration and fusion: logistic regression, KDE, Gaussian;
   - metrics: Cllr, Cllr min, EER, Tippett, DET and ROC, with author-level bootstrap intervals.
-- **Presets** after Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024, described only), plus conventional and deliberately problematic systems.
+- **Presets** after Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024), plus conventional and deliberately problematic systems.
 - **Compatibility rules** flag invalid or questionable choices. Compatibility is not validity.
 
 Live: https://jb11.org/likelihood-rat/

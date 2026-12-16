@@ -320,6 +320,13 @@ textarea { resize: vertical; min-height: 60px; }
 .texts, .ling-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .text-box { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; max-height: 260px; overflow: auto; font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
 .text-box mark { background: var(--primary-soft); color: #fff; border-bottom: 2px solid var(--primary); border-radius: 2px; padding: 0 1px; }
+.lg-panel { margin: 12px 0 16px; }
+.lg-text { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; max-height: 300px; overflow: auto; font-size: 12.5px; line-height: 1.9; }
+.lg-sent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 3px; padding: 2px 0; border-bottom: 1px dashed var(--border); }
+.lg-sent:last-child { border-bottom: 0; }
+.lg-sum { min-width: 52px; font-variant-numeric: tabular-nums; color: var(--muted, #9a9a9a); font-size: 11.5px; }
+.lg-tok { padding: 0 3px; border-radius: 3px; color: #fff; cursor: default; }
+.lg-eos { opacity: 0.85; }
 .ratebars { min-width: 140px; }
 td.ratebars { display: table-cell; }
 .rb { display: block; height: 4px; border-radius: 2px; margin: 2px 0; min-width: 1px; }

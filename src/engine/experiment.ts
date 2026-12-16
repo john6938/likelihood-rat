@@ -12,6 +12,8 @@ import { applyTransform, buildVocabulary, countMatrix, type FittedTransform, fit
 import { createRng } from '../compute/rng';
 import { SCORE_FUNCTIONS, type ScoreFunction } from '../compute/score';
 import { distortText, extractFeatures, type FeatureCounts, type FeatureSpec, topWords, truncateWords } from '../compute/text';
+import { explainLambdaG, type LambdaGItem, type LambdaGSetup, scoreLambdaG } from '../compute/lambdag';
+import { noiseVocabulary, plainTokens, posNoise, type TaggedToken, type Tagger, toIds } from '../compute/posnoise';
 import { first, has, param } from '../kb/params';
 import { generatePipeline, nodeSignature } from '../pipeline/generate';
 import { simulateCorpus } from './simulate';
@@ -56,10 +58,14 @@ export interface CaseResult {
   /** Processed texts (after confound control) and raw texts, when the data are texts. */
   qText?: string; kText?: string; qRaw?: string; kRaw?: string;
   qCounts: number[]; kCounts: number[]; qUnits: number[]; kUnits: number[];
+  /** Tagged tokens of the processed texts (when tagged), with offsets in qText and kText: for highlighting POS n-grams. */
+  qTags?: TaggedToken[]; kTags?: TaggedToken[];
   qVec?: number[]; kVec?: number[];
   score?: number;
   uncalibratedLnLR?: number;
   poissonTerms?: number[];
+  /** LambdaG: the questioned text in POSNoise form, sentence by sentence, with λG per token (the last term of a sentence is <EOS>). */
+  lambdaG?: { sentences: { noise: string[]; words: string[]; terms: number[] }[]; total: number; refSize: number; knownSentences: number };
   log10LR: number;
 }
 
@@ -100,6 +106,8 @@ export interface ExperimentResult {
   population: { mean: number[]; sd: number[]; mu?: number[]; perDoc: number[][] };
   scoreFn?: ScoreFunction;
   higherIsSimilar?: boolean;
+  /** LambdaG settings and sizes, when the feature-level model is LambdaG. */
+  lambdaG?: { n: number; r: number; noise: 'tagged' | 'plain'; vocabSize: number; poolSentences: number; sentencesPerDoc: number };
   calibration: Calibration;
   test: { ssLog10: number[]; dsLog10: number[]; ssIn: number[]; dsIn: number[]; ssAuthor: number[]; dsA: number[]; dsB: number[]; leakage: boolean };
   summary: Summary;
@@ -113,7 +121,27 @@ export interface ExperimentResult {
 
 export type Progress = (fraction: number, label: string) => void;
 
-interface Doc { author: number; text?: string; raw?: string; fc: FeatureCounts }
+interface Doc {
+  id: number; author: number; text?: string; raw?: string; fc: FeatureCounts;
+  /** LambdaG: sentences in POSNoise form, then as token ids. */
+  noise?: string[][]; lg?: Int32Array[];
+  /** Tagged tokens of the text after length control, kept for test-set and case documents (the case is explained from them). */
+  tags?: TaggedToken[];
+}
+
+/**
+ * Tools loaded outside the engine (the tagger is loaded only when a configuration needs it).
+ * `tagger` makes a new tagger: the engine makes one per run, because winkNLP's tokens
+ * depend on the texts it has already read.
+ */
+export interface EngineTools { tagger?: () => Tagger }
+
+/** Does the configuration need the part-of-speech tagger? */
+export function needsTagger(c: Config): boolean {
+  if (c.data.mode !== 'empirical') return false;
+  const lg = has(c, 'modelling', 'lambdag') && ['feature', 'hybrid'].includes(first(c, 'architecture') ?? '');
+  return has(c, 'features', 'pos-ngrams') || (lg && param<string>(c, 'modelling', 'lambdag.noise') === 'tagged');
+}
 
 const mean = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length;
 
@@ -123,6 +151,7 @@ export function featureSpec(c: Config): FeatureSpec {
     word: has(c, 'features', 'word-ngrams') ? { n: param<number>(c, 'features', 'word.n') } : undefined,
     fw: has(c, 'features', 'function-words'),
     punct: has(c, 'features', 'punctuation'),
+    pos: has(c, 'features', 'pos-ngrams') ? { n: param<number>(c, 'features', 'pos.n') } : undefined,
     lowercase: param<boolean>(c, 'features', 'lowercase'),
   };
 }
@@ -135,7 +164,7 @@ export function splitAuthors(n: number, split: [number, number, number], seed: n
 }
 
 /** All same-author document pairs, and different-author pairs (all, or a seeded sample of `cap`). */
-export function makePairs(docs: Doc[], cap: number, seed: number): PairSet {
+export function makePairs(docs: { author: number }[], cap: number, seed: number): PairSet {
   const ss: PairSet['ss'] = [], ds: PairSet['ds'] = [];
   for (let i = 0; i < docs.length; i++) for (let j = i + 1; j < docs.length; j++) {
     if (docs[i].author === docs[j].author) ss.push({ k: i, q: j, a: docs[i].author });
@@ -164,7 +193,7 @@ export function makePairs(docs: Doc[], cap: number, seed: number): PairSet {
  * own author's documents (same author), and against all documents of every other author
  * (different author; all, or a seeded sample of `cap`).
  */
-export function makePooledPairs(docs: Doc[], cap: number, seed: number): PairSet {
+export function makePooledPairs(docs: { author: number }[], cap: number, seed: number): PairSet {
   const count = new Map<number, number>();
   docs.forEach((d) => count.set(d.author, (count.get(d.author) ?? 0) + 1));
   const authors = [...count.keys()];
@@ -187,13 +216,18 @@ export function makePooledPairs(docs: Doc[], cap: number, seed: number): PairSet
 
 const addTo = (t: Float64Array, x: Float64Array, sign = 1) => { for (let j = 0; j < t.length; j++) t[j] += sign * x[j]; return t; };
 
-export function runExperiment(c: Config, data: Dataset | null, progress: Progress = () => {}, customCase?: { q: string; k: string }): ExperimentResult {
+export function runExperiment(c: Config, data: Dataset | null, progress: Progress = () => {}, customCase?: { q: string; k: string }, tools: EngineTools = {}): ExperimentResult {
   const t0 = Date.now(), warnings: string[] = [];
   const simulation = c.data.mode === 'simulation';
   const arch = first(c, 'architecture')!, est = first(c, 'estimation')!, repr = first(c, 'representation') as Representation;
   const useF = arch === 'feature' || arch === 'hybrid', useS = arch === 'score' || arch === 'hybrid';
   const sFn = c.decisions.modelling.selected.find((m) => m in SCORE_FUNCTIONS) as ScoreFunction | undefined;
   const leakage = first(c, 'validation') === 'same-data';
+  const lgOn = useF && has(c, 'modelling', 'lambdag');
+  const lgNoise = param<string>(c, 'modelling', 'lambdag.noise') === 'plain' ? 'plain' : 'tagged';
+  const usePoisson = useF && !lgOn;
+  if (needsTagger(c) && !tools.tagger) throw new Error('The part-of-speech tagger is not loaded.');
+  const tagger = needsTagger(c) ? tools.tagger!() : null;
 
   // ---------------------------------------------------------------- data and split
   progress(0.02, 'Splitting authors');
@@ -219,11 +253,8 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   const fixedLen = has(c, 'confounding', 'fixed-length') ? param<number>(c, 'confounding', 'length') : 0;
   const masking = has(c, 'confounding', 'topic-masking');
   let keep: Set<string> | null = null;
-  const process = (raw: string) => {
-    let t = fixedLen ? truncateWords(raw, fixedLen) : raw;
-    if (keep) t = distortText(t, keep);
-    return t;
-  };
+  /** Length control only: what the tagger and LambdaG read (POSNoise does its own topic masking). */
+  const base = (raw: string) => (fixedLen ? truncateWords(raw, fixedLen) : raw);
   if (masking && !simulation) {
     progress(0.05, 'Finding frequent words for masking (training texts)');
     const trainTexts = textDocs.filter((d) => setOf.get(d.author) === 'train').map((d) => (fixedLen ? truncateWords(d.text, fixedLen) : d.text));
@@ -232,15 +263,39 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
 
   // ---------------------------------------------------------------- features
   const spec = featureSpec(c);
+  const tagLabel = tagger ? 'Tagging and extracting features' : 'Extracting features';
+  const textDoc = (raw: string, author: number, id: number): Doc => {
+    const b = base(raw), tags = tagger ? tagger(b) : undefined, text = keep ? distortText(b, keep) : b;
+    const noise = lgOn ? posNoise(b, lgNoise === 'tagged' ? tags! : plainTokens(b), lgNoise === 'tagged').map((s) => s.noise) : undefined;
+    const keepTags = tags && (author < 0 || setOf.get(author) === 'test');
+    return { id, author, text, raw, fc: extractFeatures(text, spec, tags), noise, tags: keepTags ? tags : undefined };
+  };
   const docs: Doc[] = simulation
-    ? synthDocs.map((d) => ({ author: d.author, fc: d.fc }))
+    ? synthDocs.map((d, i) => ({ id: i, author: d.author, fc: d.fc }))
     : textDocs.map((d, i) => {
-      if (i % 50 === 0) progress(0.08 + 0.4 * (i / textDocs.length), 'Extracting features');
-      const text = process(d.text);
-      return { author: d.author, text, raw: d.text, fc: extractFeatures(text, spec) };
+      if (i % 50 === 0) progress(0.08 + 0.4 * (i / textDocs.length), tagLabel);
+      return textDoc(d.text, d.author, i);
     });
   const bySet = (s: 'train' | 'cal' | 'test') => docs.filter((d) => setOf.get(d.author) === s);
   const trainDocs = bySet('train'), calDocs = bySet('cal'), testDocs = bySet('test');
+
+  // ---------------------------------------------------------------- LambdaG: vocabulary and reference pool (training texts)
+  let lgSetup: LambdaGSetup | null = null, lgVocab: Map<string, number> | null = null;
+  const lgIds = (d: Doc) => { if (!d.lg) { d.lg = toIds((d.noise ?? []).map((noise) => ({ noise, tokens: [] })), lgVocab!); d.noise = undefined; } return d.lg; };
+  if (lgOn) {
+    lgVocab = noiseVocabulary(trainDocs.flatMap((d) => d.noise!.map((noise) => ({ noise, tokens: [] }))));
+    docs.forEach(lgIds);
+    lgSetup = {
+      n: param<number>(c, 'modelling', 'lambdag.n'), r: param<number>(c, 'modelling', 'lambdag.r'), vocabSize: lgVocab.size + 1,
+      pool: trainDocs.flatMap((d) => d.lg!), seed: c.data.seed + 4, rng: createRng,
+    };
+    if (!lgSetup.pool.length) throw new Error('The training texts contain no sentences for the reference grammar models.');
+  }
+  /** A LambdaG comparison: questioned document q of `set`, known material k (or author a's pooled documents, without q). */
+  const lgItem = (set: Doc[], k: number, q: number, a: number): LambdaGItem => {
+    const known = k >= 0 ? [set[k]] : set.filter((d, i) => d.author === a && i !== q);
+    return { q: lgIds(set[q]), known: known.map(lgIds), knownKey: known.map((d) => d.id).join(','), qKey: String(set[q].id) };
+  };
 
   progress(0.5, 'Choosing vocabulary (training texts)');
   const vocab = buildVocabulary(trainDocs.map((d) => d.fc), param<number>(c, 'features', 'topK'));
@@ -257,7 +312,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   const p = vocab.keys.length;
   const popMean = Array.from({ length: p }, (_, j) => mean(relTrain.map((r) => r[j])));
   const popSd = popMean.map((m, j) => Math.sqrt(relTrain.reduce((s, r) => s + (r[j] - m) ** 2, 0) / relTrain.length));
-  const bg = useF ? fitPoissonBackground(mTrain.rows, mTrain.denom) : null;
+  const bg = usePoisson ? fitPoissonBackground(mTrain.rows, mTrain.denom) : null;
   const shrink = param<number>(c, 'modelling', 'poisson.c');
 
   // ---------------------------------------------------------------- comparisons
@@ -290,25 +345,27 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       return { row: t.row, den: t.den, vec };
     };
   };
-  const inputs = (m: M, v: Float64Array[], ps: PairSet, set: Doc[]) => {
+  const inputs = (m: M, v: Float64Array[], ps: PairSet, set: Doc[], span: [number, number], label: string) => {
     const K = knownOf(m, v, set);
-    const both = (k: number, q: number, a: number) => {
+    const lg = lgOn ? scoreLambdaG([...ps.ss, ...ps.ds].map((x) => lgItem(set, x.k, x.q, x.a)), lgSetup!, (f) => progress(span[0] + f * (span[1] - span[0]), label)) : null;
+    const both = (k: number, q: number, a: number, i: number) => {
       const kk = K(k, q, a);
       return {
-        f: useF ? poissonLnLR(m.rows[q], m.denom[q], kk.row, kk.den, bg!, shrink).lnLR : NaN,
+        f: lg ? lg[i] : usePoisson ? poissonLnLR(m.rows[q], m.denom[q], kk.row, kk.den, bg!, shrink).lnLR : NaN,
         s: useS ? SCORE_FUNCTIONS[sFn!].fn(v[q], kk.vec) : NaN,
       };
     };
-    const ss = ps.ss.map((x) => both(x.k, x.q, x.a)), ds = ps.ds.map((x) => both(x.k, x.q, x.a));
+    const ss = ps.ss.map((x, i) => both(x.k, x.q, x.a, i)), ds = ps.ds.map((x, i) => both(x.k, x.q, x.a, ps.ss.length + i));
     const one = (r: { f: number; s: number }) => (useF ? r.f : r.s);
     return {
       ss: ss.map(one), ds: ds.map(one),
       ss2: arch === 'hybrid' ? ss.map((r) => r.s) : undefined, ds2: arch === 'hybrid' ? ds.map((r) => r.s) : undefined,
     };
   };
-  const iCal = inputs(mCal, vCal, pCal, calDocs);
+  const lgLabel = (s: string) => `${s} (LambdaG: ${lgSetup?.r} reference models)`;
+  const iCal = inputs(mCal, vCal, pCal, calDocs, [0.6, 0.7], lgLabel('Scoring calibration pairs'));
   progress(0.7, 'Scoring test pairs');
-  const iTest = leakage ? iCal : inputs(mTest, vTest, pTest, testDocs);
+  const iTest = leakage ? iCal : inputs(mTest, vTest, pTest, testDocs, [0.7, 0.8], lgLabel('Scoring test pairs'));
 
   // ---------------------------------------------------------------- LR estimation (fitted on calibration only)
   progress(0.8, 'Fitting calibration');
@@ -350,12 +407,13 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   // ---------------------------------------------------------------- case
   progress(0.97, 'Evaluating the case');
   let caseResult: CaseResult | undefined;
+  let caseQ: Doc | undefined;
   try {
     let q: Doc, k: Doc[], qLabel: string, kLabel: string, truth: CaseResult['truth'], qInfo: CaseResult['q'] = undefined, kInfo: CaseResult['k'] = undefined;
     if (c.data.case.source === 'custom') {
       if (simulation || !customCase) throw new Error('No case texts supplied.');
-      q = { author: -1, raw: customCase.q, text: process(customCase.q), fc: extractFeatures(process(customCase.q), spec) };
-      k = [{ author: -2, raw: customCase.k, text: process(customCase.k), fc: extractFeatures(process(customCase.k), spec) }];
+      q = textDoc(customCase.q, -1, -1);
+      k = [textDoc(customCase.k, -2, -2)];
       qLabel = 'Questioned text (supplied)'; kLabel = 'Known text (supplied)';
     } else {
       const testAuthors = sp.test.map((a) => authorIds[a]);
@@ -381,20 +439,45 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
         kInfo = { author: ka, name: nameOf(ka), doc: ki + 1 };
       }
     }
+    caseQ = q;
     const mk = countMatrix(k.map((d) => d.fc), vocab), mq = countMatrix([q.fc], vocab);
     const kRow = new Float64Array(p), kDen = new Float64Array(p);
     mk.rows.forEach((r, i) => { addTo(kRow, r); addTo(kDen, mk.denom[i]); });
     const m = { rows: [kRow, mq.rows[0]], denom: [kDen, mq.denom[0]] };
     const [kv, qv] = m.rows.map((r, i) => applyTransform(tf, r, m.denom[i]));
     const joined = (f: (d: Doc) => string | undefined) => (k.length === 1 || f(k[0]) === undefined ? f(k[0]) : k.map((d, i) => `[Document ${kInfo?.docs?.[i] ?? i + 1}]\n${f(d) ?? ''}`).join('\n\n'));
+    /** Tags of the known material, shifted to their place in the joined text (see `joined`). */
+    const kTags = () => {
+      if (k.some((d) => !d.tags)) return undefined;
+      if (k.length === 1) return k[0].tags;
+      let off = 0;
+      return k.flatMap((d, i) => {
+        off += `[Document ${kInfo?.docs?.[i] ?? i + 1}]\n`.length;
+        const out = d.tags!.map((t) => ({ ...t, start: t.start + off, end: t.end + off }));
+        off += (d.text ?? '').length + 2;
+        return out;
+      });
+    };
     let x1: number, x2: number | undefined, terms: Float64Array | undefined, score: number | undefined, unc: number | undefined;
-    if (useF) { const r = poissonLnLR(m.rows[1], m.denom[1], m.rows[0], m.denom[0], bg!, shrink); unc = r.lnLR; terms = r.terms; }
+    let lgCase: CaseResult['lambdaG'];
+    if (usePoisson) { const r = poissonLnLR(m.rows[1], m.denom[1], m.rows[0], m.denom[0], bg!, shrink); unc = r.lnLR; terms = r.terms; }
+    if (lgOn) {
+      const kIds = k.map(lgIds), qIds = lgIds(q);
+      unc = scoreLambdaG([{ q: qIds, known: kIds, knownKey: 'k', qKey: 'q' }], lgSetup!)[0];
+      const ex = explainLambdaG(qIds, kIds, lgSetup!);
+      const b = base(q.raw ?? ''), sents = posNoise(b, lgNoise === 'tagged' ? q.tags! : plainTokens(b), lgNoise === 'tagged');
+      lgCase = {
+        sentences: sents.map((s, i) => ({ noise: s.noise, words: s.tokens.map((t) => t.text), terms: Array.from(ex.terms[i] ?? []) })),
+        total: unc, refSize: ex.refSize, knownSentences: kIds.reduce((a, d) => a + d.length, 0),
+      };
+    }
     if (useS) score = SCORE_FUNCTIONS[sFn!].fn(qv, kv);
     if (arch === 'hybrid') { x1 = unc!; x2 = score; } else x1 = useF ? unc! : score!;
     caseResult = {
       key: caseKey(c), qLabel, kLabel, truth, source: c.data.case.source, q: qInfo, k: kInfo, qText: q.text, kText: joined((d) => d.text), qRaw: q.raw, kRaw: joined((d) => d.raw),
+      qTags: q.tags, kTags: kTags(),
       qCounts: Array.from(m.rows[1]), kCounts: Array.from(m.rows[0]), qUnits: Array.from(m.denom[1]), kUnits: Array.from(m.denom[0]),
-      qVec: Array.from(qv), kVec: Array.from(kv), score, uncalibratedLnLR: unc, poissonTerms: terms && Array.from(terms),
+      qVec: Array.from(qv), kVec: Array.from(kv), score, uncalibratedLnLR: unc, poissonTerms: terms && Array.from(terms), lambdaG: lgCase,
       log10LR: clamp(toLn(x1, x2) / LN10),
     };
   } catch (e) {
@@ -420,10 +503,24 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       for (const i of use) { addTo(row, mTest.rows[i]); addTo(den, mTest.denom[i]); }
       return { row, den, vec: applyTransform(tf, row, den) };
     };
-    const lnLRs = (qRow: Float64Array, qDen: Float64Array, qVec: Float64Array, skip: number) => cand.map((a) => {
+    /** LambdaG values by questioned document and candidate, computed in one batch (reference models are shared). */
+    const lgVal = new Map<string, number>();
+    const lgFill = (qs: { doc: Doc; skip: number }[]) => {
+      const items: LambdaGItem[] = [], keys: string[] = [];
+      for (const { doc, skip } of qs) for (const a of cand) {
+        const idx = docsOf.get(a)!.filter((i) => i !== skip), use = pooled ? idx : idx.slice(0, 1);
+        if (!use.length) continue;
+        const kd = use.map((i) => testDocs[i]);
+        items.push({ q: lgIds(doc), known: kd.map(lgIds), knownKey: kd.map((d) => d.id).join(','), qKey: String(doc.id) });
+        keys.push(`${doc.id}|${a}`);
+      }
+      scoreLambdaG(items, lgSetup!, (f) => progress(0.98 + 0.015 * f, 'Closed-set attribution (LambdaG)')).forEach((v, i) => lgVal.set(keys[i], v));
+    };
+    if (lgOn) lgFill(testDocs.map((doc, i) => ({ doc, skip: i })));
+    const lnLRs = (qRow: Float64Array, qDen: Float64Array, qVec: Float64Array, skip: number, qDoc?: Doc) => cand.map((a) => {
       const k = known(a, skip);
       if (!k) return null;
-      const f = useF ? poissonLnLR(qRow, qDen, k.row, k.den, bg!, shrink).lnLR : NaN;
+      const f = lgOn ? lgVal.get(`${qDoc!.id}|${a}`)! : usePoisson ? poissonLnLR(qRow, qDen, k.row, k.den, bg!, shrink).lnLR : NaN;
       const sc = useS ? SCORE_FUNCTIONS[sFn!].fn(qVec, k.vec) : NaN;
       const x1 = arch === 'hybrid' ? f : useF ? f : sc;
       return Math.max(-30 * LN10, Math.min(30 * LN10, toLn(x1, arch === 'hybrid' ? sc : undefined)));
@@ -437,7 +534,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     const n = cand.length, confusion = cand.map(() => new Array(n).fill(0));
     let right = 0, loss = 0, done = 0, skipped = 0;
     testDocs.forEach((d, qi) => {
-      const ln = lnLRs(mTest.rows[qi], mTest.denom[qi], vTest[qi], qi);
+      const ln = lnLRs(mTest.rows[qi], mTest.denom[qi], vTest[qi], qi, d);
       const t = cand.indexOf(d.author);
       if (ln[t] === null) { skipped++; return; }
       const post = posterior(ln), top = post.indexOf(Math.max(...post));
@@ -450,7 +547,9 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       const cs = caseResult;
       const qa = cs.q?.author, qDocIdx = qa ? docsOf.get(authorIds.indexOf(qa))?.[cs.q!.doc - 1] ?? -1 : -1;
       const qRow = Float64Array.from(cs.qCounts), qDen = Float64Array.from(cs.qUnits), qVec = Float64Array.from(cs.qVec ?? []);
-      const ln = lnLRs(qRow, qDen, qVec, qDocIdx), post = posterior(ln);
+      const qDoc = qDocIdx >= 0 ? testDocs[qDocIdx] : caseQ;
+      if (lgOn && qDocIdx < 0 && caseQ) lgFill([{ doc: caseQ, skip: -1 }]);
+      const ln = lnLRs(qRow, qDen, qVec, qDocIdx, qDoc), post = posterior(ln);
       caseOut = {
         trueAuthor: cs.source === 'test' ? qa : undefined,
         ranked: cand.map((a, i) => ({ author: authorIds[a], name: nameOf(authorIds[a]), log10LR: ln[i] === null ? NaN : ln[i]! / LN10, posterior: post[i] }))
@@ -477,6 +576,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     transform: { kind: tf.kind, idf: tf.idf && Array.from(tf.idf), mean: tf.mean && Array.from(tf.mean), sd: tf.sd && Array.from(tf.sd) },
     population: { mean: popMean, sd: popSd, mu: bg ? Array.from(bg.mu) : undefined, perDoc: relTrain.slice(0, 400).map((r) => Array.from(r)) },
     scoreFn: sFn, higherIsSimilar: sFn ? SCORE_FUNCTIONS[sFn].higherIsSimilar : undefined,
+    lambdaG: lgSetup ? { n: lgSetup.n, r: lgSetup.r, noise: lgNoise, vocabSize: lgSetup.vocabSize, poolSentences: lgSetup.pool.length, sentencesPerDoc: docs.reduce((a, d) => a + (d.lg?.length ?? 0), 0) / docs.length } : undefined,
     calibration: calib,
     test: { ssLog10: ssC, dsLog10: dsC, ssIn: iTest.ss, dsIn: iTest.ds, ssAuthor: pTest.ss.map((x) => x.a), dsA: pTest.ds.map((x) => x.a), dsB: pTest.ds.map((x) => x.b), leakage },
     summary, bootstrap, case: caseResult, closedSet,

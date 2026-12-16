@@ -16,7 +16,7 @@ The application has three layers:
 
 | Layer | Role | Location |
 |---|---|---|
-| Knowledge base and rules | The 12 methodological decisions, their options, explanations, formulas and references; 26 compatibility rules | `src/kb/`, `src/rules/` |
+| Knowledge base and rules | The 12 methodological decisions, their options, explanations, formulas and references; 29 compatibility rules | `src/kb/`, `src/rules/` |
 | Computation engine | Pure functions for the statistics; one function that runs a whole configured system | `src/compute/`, `src/engine/` |
 | Interface | State store, five-step workflow, eight synchronised views, dialogs, charts | `src/app/`, `src/views/`, `src/ui/` |
 
@@ -33,12 +33,13 @@ The computation runs in a **Web Worker** (a background thread), so the interface
 
 ## 3. Libraries
 
-Likelihood-rat has only **two runtime dependencies**. Everything else (statistics, charts, interface) is written for the project.
+Likelihood-rat has **three runtime dependencies**. Everything else (statistics, language models, charts, interface) is written for the project.
 
 | Library | Version | Licence | Used for |
 |---|---|---|---|
 | KaTeX | 0.19.1 | MIT | Typesetting the formulas (LaTeX to HTML and MathML), bundled so that no external request is made |
 | fflate | 0.8.4 | MIT | Reading uploaded zip files in the browser |
+| winkNLP (`wink-nlp`) with `wink-eng-lite-web-model` | 2.4.0 and 1.8.1 | MIT | Part-of-speech tagging (Universal POS tags) for POS n-grams and LambdaG. Loaded only when a configuration needs it, inside the worker (3.8 MB, 1.0 MB compressed) |
 
 Development tools:
 
@@ -61,11 +62,13 @@ All statistical functions are implemented in TypeScript as pure functions: the s
 - word n-grams (unigrams, bigrams, trigrams);
 - function words;
 - punctuation;
+- part-of-speech n-grams (n = 1–3), tagged in the browser by winkNLP;
 - confound control by fixed text length, and topic masking by text distortion after Stamatatos (2017);
 - representations: raw counts, relative frequencies, TF-IDF, z-scores, presence/absence. Every representation is fitted on the training authors only.
 
-**Models** (`poisson.ts`, `score.ts`):
+**Models** (`poisson.ts`, `lambdag.ts`, `posnoise.ts`, `score.ts`):
 - feature-based: a Poisson model with shrinkage towards population rates (after Carne & Ishihara 2020);
+- feature-based: LambdaG (after Nini et al. 2024). Texts are reduced to grammar by POSNoise (with the tagger, or tagger-free), split into sentences, and modelled by order-N n-gram language models with interpolated Kneser-Ney smoothing, compiled into flat hash tables. λG compares the known author's model with r reference models fitted to samples of training sentences. Reference samples are matched to the known material's size on a geometric grid (within about ±11%), so that each questioned text's reference part is computed once per size;
 - score-based: cosine similarity, Euclidean distance and Manhattan distance;
 - hybrid: a feature-based and a score-based subsystem combined by logistic-regression fusion.
 
@@ -101,10 +104,12 @@ Each statistical function is tested against values computed independently in Pyt
 | ROC curve and EER | scikit-learn `roc_curve` |
 | Kernel density and Gaussian densities | SciPy |
 | Poisson log-probability | SciPy |
+| Kneser-Ney language models and λG | a direct Python transcription of the equations in Nini et al. (2024), with explicit n-gram counts |
 | Cllr and Cllr min | NumPy implementation of the published formulas |
 
-The test suite (Vitest) has 93 tests in four files:
+The test suite (Vitest) has 114 tests in five files:
 - **statistical functions** against the reference values;
+- **LambdaG**: language models and λG against the reference values, POSNoise, part-of-speech features, and runs with both forms of POSNoise, closed-set attribution and a hybrid system;
 - **end-to-end runs** of the executable presets on the Enron corpus and on simulated data. These check reproducibility, author-disjoint splits, detection of leakage, pooled known material and closed-set attribution;
 - **the knowledge base and rules**: every option has a lay and a technical explanation and cites only references that exist;
 - **the state store**: history, undo and redo, results going stale, the workflow steps, and reading files and saved workspaces from earlier versions of the tool.
@@ -152,8 +157,8 @@ Parsing happens entirely in the browser.
 
 ## 8. Build and deployment
 
-- `npm run build` type-checks the code, then produces a static `dist/` folder: 67 files, 7.1 MB in total, most of it fonts and the corpus.
-- The main script is 586 kB (187 kB compressed), the worker script 78 kB (27 kB compressed), and the stylesheet 66 kB (16 kB compressed).
+- `npm run build` type-checks the code, then produces a static `dist/` folder: 68 files, 11 MB in total, most of it fonts, the corpus and the tagger.
+- The main script is 621 kB (198 kB compressed), the worker script 92 kB (32 kB compressed), the tagger 3.8 MB (1.0 MB compressed, loaded only when needed), and the stylesheet 66 kB (16 kB compressed).
 - File names carry content hashes, so browsers never use an outdated file.
 - Vite's relative base path (`./`) lets the build run from any folder.
 - **Hosting:** an Apache web server (GoDaddy shared hosting), in the folder `public_html/likelihood-rat/`, uploaded by FTPS (FTP over TLS).
@@ -162,6 +167,6 @@ Parsing happens entirely in the browser.
 
 ## 9. Suggested description for a paper
 
-> Likelihood-rat is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It guides users through five steps (choosing a starting point, choosing the data, making twelve methodological decisions, inspecting the results, and exploring the system from eight perspectives), with compatibility feedback at each decision. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/likelihood-rat/ and its source code at https://github.com/john6938/likelihood-rat.
+> Likelihood-rat is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It guides users through five steps (choosing a starting point, choosing the data, making twelve methodological decisions, inspecting the results, and exploring the system from eight perspectives), with compatibility feedback at each decision. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting), fflate (zip parsing) and winkNLP (part-of-speech tagging), every component, including feature extraction, Poisson, LambdaG (Kneser-Ney grammar models) and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/likelihood-rat/ and its source code at https://github.com/john6938/likelihood-rat.
 
 Adjust the version numbers if the software is updated before submission. `package.json` and `package-lock.json` record the exact versions used to build any given release.

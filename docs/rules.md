@@ -15,6 +15,9 @@ Severity: **hard** = invalid, blocks execution; **soft** = questionable, needs j
 | `performance-needs-cllr-or-eer` | Evaluation needs at least one numerical metric. |
 | `validation-leakage` | Evaluating on calibration data leaks information and gives optimistic results. |
 | `poisson-assumptions` | Poisson models assume independence and no overdispersion. |
+| `lambdag-calibration` | λG is an uncalibrated log LR that grows with text length. |
+| `lambdag-own-input` | LambdaG reads the texts itself; feature and representation choices do not affect it. |
+| `tagger-english` | The part-of-speech tagger is trained on English. |
 | `tfidf-function-words` | TF-IDF down-weights features present in most documents, such as function words. |
 | `unscaled-distance` | Distances on unstandardised values are dominated by the most frequent features. |
 | `counts-length` | Raw counts in score-based comparison depend on text length. |

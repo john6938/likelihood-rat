@@ -78,6 +78,66 @@ lam = (k + c * mu) / (kn + c)
 lnlr = float(np.sum(stats.poisson.logpmf(q, qn * lam) - stats.poisson.logpmf(q, qn * mu)))
 out["poisson"] = {"mu": mu.tolist(), "q": q.tolist(), "k": k.tolist(), "units": 600.0, "c": c, "lnLR": lnlr}
 
+# --- LambdaG: interpolated Kneser-Ney n-gram models (Nini et al. 2024, Eqs. 1-4 and 15-19), a direct
+# transcription with explicit n-gram counts; constant discount D = 0.75; N <BOS> tokens before each
+# sentence and one <EOS> after; the lowest order is interpolated with 1 / (|T| + 1).
+def kn_model(sentences, N, V):
+    BOS, EOS = V, V + 1
+    raw = {}
+    for s in sentences:
+        seq = [BOS] * N + list(s) + [EOS]
+        for k in range(N, len(seq)):
+            for n in range(1, N + 1):
+                g = tuple(seq[k - n + 1:k + 1])
+                raw[g] = raw.get(g, 0) + 1
+    left = {}  # distinct tokens seen before each n-gram (n < N)
+    for g in raw:
+        if len(g) >= 2:
+            left.setdefault(g[1:], set()).add(g[0])
+    def c_kn(g):
+        return raw.get(g, 0) if len(g) == N else len(left.get(g, ()))
+    conts = {}  # context -> {token: c_KN}
+    for g in raw:
+        ctx = g[:-1]
+        conts.setdefault(ctx, {})[g[-1]] = c_kn(g)
+    return {"N": N, "V": V, "conts": conts}
+
+def kn_prob(m, ctx, t):
+    D = 0.75
+    if len(ctx) == 0:
+        lower = 1.0 / (m["V"] + 1)
+    else:
+        lower = kn_prob(m, ctx[1:], t)
+    c = m["conts"].get(tuple(ctx))
+    if not c:  # c(g) = 0: alpha = 0, gamma = 1
+        return lower
+    tot = sum(c.values())
+    alpha = max(c.get(t, 0) - D, 0) / tot
+    gamma = D * sum(1 for v in c.values() if v > 0) / tot
+    return alpha + gamma * lower
+
+def token_lnprobs(m, s):
+    N, V = m["N"], m["V"]
+    seq = [V] * N + list(s) + [V + 1]
+    return [float(np.log(kn_prob(m, tuple(seq[k - N + 1:k]), seq[k]))) for k in range(N, len(seq))]
+
+def rand_sents(n, V, lo=1, hi=12):
+    return [rng.integers(0, V, size=rng.integers(lo, hi)).tolist() for _ in range(n)]
+
+out["lambdag"] = []
+for N, V in [(1, 6), (3, 8), (10, 5)]:
+    author = rand_sents(14, V); refs = [rand_sents(14, V) for _ in range(4)]; q = rand_sents(6, V)
+    ma, mr = kn_model(author, N, V), [kn_model(r, N, V) for r in refs]
+    terms = [[a - np.mean(b) for a, *b in zip(token_lnprobs(ma, s), *[token_lnprobs(g, s) for g in mr])] for s in q]
+    out["lambdag"].append({
+        "N": N, "V": V, "author": author, "refs": refs, "q": q,
+        "authorLnProb": float(sum(sum(token_lnprobs(ma, s)) for s in q)),
+        "terms": [[float(x) for x in t] for t in terms],
+        "lambdaG": float(sum(sum(t) for t in terms)),
+        # every next-token distribution of a model must sum to 1 over T* (the vocabulary and <EOS>)
+        "sumCheck": float(sum(kn_prob(ma, tuple(author[0][:N - 1][::-1][:0]) if N == 1 else tuple(([V] * N + author[0])[-(N - 1):]), t) for t in range(V + 2) if t != V)),
+    })
+
 with open(sys.argv[1], "w") as f:
     json.dump(out, f, indent=1)
 print("wrote", sys.argv[1])

@@ -8,6 +8,7 @@ import { modeBadge } from '../ui/charts';
 import type { ViewCtx } from './context';
 import calibrateSrc from '../compute/calibrate.ts?raw';
 import metricsSrc from '../compute/metrics.ts?raw';
+import lambdagSrc from '../compute/lambdag.ts?raw';
 import poissonSrc from '../compute/poisson.ts?raw';
 import representSrc from '../compute/represent.ts?raw';
 import scoreSrc from '../compute/score.ts?raw';
@@ -19,6 +20,7 @@ export const SOURCES: Record<string, { file: string; src: string; tests: string 
   represent: { file: 'src/compute/represent.ts', src: representSrc, tests: 'tests/compute.test.ts › representations (TF-IDF vs scikit-learn)' },
   score: { file: 'src/compute/score.ts', src: scoreSrc, tests: 'tests/compute.test.ts › distances (vs numpy)' },
   poisson: { file: 'src/compute/poisson.ts', src: poissonSrc, tests: 'tests/compute.test.ts › Poisson LR (vs scipy)' },
+  lambdag: { file: 'src/compute/lambdag.ts', src: lambdagSrc, tests: 'tests/lambdag.test.ts › Kneser-Ney grammar models and λG (vs a Python transcription of the paper’s equations)' },
   calibrate: { file: 'src/compute/calibrate.ts', src: calibrateSrc, tests: 'tests/compute.test.ts › logistic regression (vs scikit-learn), KDE and Gaussian (vs scipy), PAV' },
   metrics: { file: 'src/compute/metrics.ts', src: metricsSrc, tests: 'tests/compute.test.ts › Cllr, Cllr min, EER, AUC (vs numpy/scikit-learn)' },
   engine: { file: 'src/engine/experiment.ts', src: engineSrc, tests: 'tests/engine.test.ts › split, pairs, Enron and simulation runs, reproducibility' },
@@ -44,6 +46,7 @@ const FUNCS: Record<string, string[]> = {
   bg: ['fitPoissonBackground'], fmodel: ['poissonLnLR'], score: ['cosine', 'euclidean', 'manhattan'],
   fit: ['fitLogistic', 'fitKde', 'fitGaussian'], lr: ['logisticLnLR', 'kdeLnLR', 'gaussianLnLR'], metrics: ['cllr', 'minCllr', 'eer', 'tippett'],
   corpus: ['splitAuthors', 'makePairs'],
+  'lambdag:bg': ['fitNgram', 'referenceModels', 'sampleSentences'], 'lambdag:fmodel': ['lnProb', 'scoreLambdaG'],
 };
 
 export function renderImplementation(c: ViewCtx): HTMLElement {
@@ -51,7 +54,7 @@ export function renderImplementation(c: ViewCtx): HTMLElement {
   const node: PNode | undefined = sel?.kind === 'node' ? c.pipeline.nodes.find((n) => n.id === sel.id) : c.pipeline.nodes.find((n) => sel?.kind === 'decision' && n.decisions.includes(sel.id)) ?? c.pipeline.nodes.find((n) => n.id === 'cal:fit') ?? c.pipeline.nodes[0];
   const step = node ? (node.id.includes(':') ? node.id.split(':')[1] : node.id) : '';
   const src = node?.code ? SOURCES[node.code] : undefined;
-  const code = src ? excerpt(src.src, FUNCS[step] ?? []) : '';
+  const code = src ? excerpt(src.src, FUNCS[`${node?.code}:${step}`] ?? FUNCS[step] ?? []) : '';
   const runnable = node && node.status === 'executable';
 
   return h('div', { class: 'view view-impl' },
@@ -118,7 +121,15 @@ export function pythonSketch(c: ViewCtx): string {
   if (rep === 'zscore') L.push('m, sd = rel(X[train]).mean(0), rel(X[train]).std(0)', 'V = {s: (rel(X[s]) - m) / sd for s in X}');
   else if (rep === 'tfidf') L.push('idf = np.log((1 + N) / (1 + df(X[train]))) + 1', 'V = {s: rel(X[s]) * idf for s in X}');
   else L.push(`V = {s: ${rep === 'relative' ? 'rel(X[s])' : rep === 'binary' ? '(X[s] > 0) * 1.0' : 'X[s]'} for s in X}`);
-  if (a === 'feature' || a === 'hybrid') L.push('mu = (X[train].sum(0) + 0.5) / (units(train).sum(0) + 1)', `def poisson_lnlr(q, nq, k, nk, c=${param(cfg, 'modelling', 'poisson.c')}):`, '    lam = (k + c * mu) / (nk + c)', '    return np.sum(q * np.log(lam / mu) - nq * (lam - mu))');
+  if ((a === 'feature' || a === 'hybrid') && has(cfg, 'modelling', 'lambdag')) L.push(
+    `N, r = ${param(cfg, 'modelling', 'lambdag.n')}, ${param(cfg, 'modelling', 'lambdag.r')}   # LambdaG (Nini et al. 2024)`,
+    `noise = lambda t: sentences(posnoise(t${param(cfg, 'modelling', 'lambdag.noise') === 'plain' ? ', tagger=None' : ', tagger=wink'}))`,
+    'pool = [s for t in texts(train) for s in noise(t)]   # reference sentences',
+    'def lambda_g(q, k):',
+    '    G_A = kneser_ney(noise(k), N, D=0.75)',
+    '    refs = [kneser_ney(sample(pool, len(noise(k))), N, D=0.75) for _ in range(r)]',
+    '    return sum(np.log(G_A.p(t, ctx)) - np.mean([np.log(G.p(t, ctx)) for G in refs]) for t, ctx in tokens(noise(q), N))');
+  else if (a === 'feature' || a === 'hybrid') L.push('mu = (X[train].sum(0) + 0.5) / (units(train).sum(0) + 1)', `def poisson_lnlr(q, nq, k, nk, c=${param(cfg, 'modelling', 'poisson.c')}):`, '    lam = (k + c * mu) / (nk + c)', '    return np.sum(q * np.log(lam / mu) - nq * (lam - mu))');
   if (sf) L.push(`score = ${sf === 'cosine' ? 'lambda x, y: x @ y / (np.linalg.norm(x) * np.linalg.norm(y))' : sf === 'euclidean' ? 'lambda x, y: np.linalg.norm(x - y)' : 'lambda x, y: np.abs(x - y).sum()'}`);
   L.push('ss_cal, ds_cal = pairs(cal)   # all same-author pairs; sampled different-author pairs');
   if (est === 'logistic' || est === 'fusion') L.push("cal_model = LogisticRegression(alpha=0.0, class_weight='balanced').fit(inputs(ss_cal, ds_cal), labels)", 'ln_lr = lambda x: cal_model.decision_function(x)   # = ln LR with equal class weights');

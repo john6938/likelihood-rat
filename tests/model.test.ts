@@ -51,8 +51,11 @@ describe('presets', () => {
       expect(a.blockers, id).toEqual([]);
     }
   });
-  it('LambdaG is designed but not executable (described only)', () => {
-    expect(assess(configFromPreset('nini-lambdag')).blockers.length).toBeGreaterThan(0);
+  it('the LambdaG preset is executable, and LambdaG is not offered in Simulation mode', () => {
+    const c = configFromPreset('nini-lambdag');
+    expect(assess(c).blockers).toEqual([]);
+    c.data.mode = 'simulation';
+    expect(assess(c).blockers.length).toBeGreaterThan(0);
   });
   it('the problematic preset raises the intended problems', () => {
     const rules = new Set(assess(configFromPreset('problematic')).findings.map((f) => f.rule));

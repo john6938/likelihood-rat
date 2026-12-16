@@ -73,10 +73,10 @@ How texts become numbers.
 | Word n-grams | executable | Single words (n = 1) or sequences of n words. |
 | Function words | executable | Frequencies of grammatical words such as "the", "of", "which". |
 | Punctuation | executable | Frequencies of punctuation marks. |
-| Part-of-speech n-grams | described only | Sequences of grammatical categories (e.g. DET ADJ NOUN). |
+| Part-of-speech n-grams | executable | Sequences of grammatical categories (e.g. DET ADJ NOUN). |
 | Synthetic feature counts | simulation only | Counts generated from the simulation settings instead of extracted from texts. |
 
-Parameters: `char.n` (n-gram length, default 3); `word.n` (Word n-gram, default 1); `topK` (Vocabulary size (per open feature type), default 200); `lowercase` (Lowercase, default true).
+Parameters: `char.n` (n-gram length, default 3); `word.n` (Word n-gram, default 1); `pos.n` (POS n-gram length, default 2); `topK` (Vocabulary size (per open feature type), default 200); `lowercase` (Lowercase, default true).
 
 ### 5. Feature representation
 
@@ -142,12 +142,12 @@ How numbers become likelihood ratios.
 | Poisson model | executable | Feature counts follow Poisson distributions with author-specific (Hp) or population (Hd) rates. |
 | Dirichlet-multinomial model | described only | A count model that allows an author’s texts to vary more than Poisson/multinomial models allow. |
 | Multivariate kernel density (MVKD) | described only | Two-level model of continuous features: within-author normal, between-author kernel density. |
-| LambdaG (grammar-model LR) | described only | Compares how well a language model of the known author’s grammar and a reference model predict the questioned text. |
+| LambdaG (grammar-model LR) | executable | Compares how well a language model of the known author’s grammar and models of other authors’ grammar predict the questioned text. |
 | Cosine similarity | executable | The cosine of the angle between two feature vectors: 1 = same direction. |
 | Euclidean distance | executable | Straight-line distance between two feature vectors: 0 = identical. |
 | Manhattan distance | executable | Sum of absolute differences between feature values: 0 = identical. |
 
-Parameters: `poisson.c` (Shrinkage (pseudo-units), default 100).
+Parameters: `lambdag.noise` (POSNoise, default tagged); `lambdag.n` (Grammar model order N, default 10); `lambdag.r` (Reference models r, default 30); `poisson.c` (Shrinkage (pseudo-units), default 100).
 
 ### 9. LR estimation
 
@@ -228,7 +228,7 @@ Parameters: `bootstrap.reps` (Bootstrap replicates, default 200).
 |---|---|---|
 | Score-based: bag of words + cosine (after Ishihara 2021) | published | Frequent-word profile, standardised frequencies, cosine similarity, logistic-regression calibration. |
 | Feature-based: Poisson model (after Carne & Ishihara 2020) | published | Word counts modelled as Poisson under each proposition, then logistic-regression calibration. |
-| Grammar-model LR: LambdaG (after Nini et al. 2024) | published | Part-of-speech n-gram language models of the known author and of a reference population. Described only: not yet executable. |
+| Grammar-model LR: LambdaG (after Nini et al. 2024) | published | Texts reduced to grammar by POSNoise; n-gram grammar models (N = 10) of the known author and of 30 reference samples; λG calibrated by logistic regression. |
 | Conventional score-based system | conventional | Character 3-grams, relative frequencies, cosine similarity, logistic-regression calibration. |
 | Conventional feature-based system | conventional | Function-word counts, Poisson model, logistic-regression calibration. |
 | Hybrid system with logistic-regression fusion | conventional | Function words and punctuation: a Poisson subsystem and a cosine subsystem, fused on calibration pairs. Conceptually similar to fused systems such as Ishihara (2017), not a reproduction. |
@@ -238,7 +238,7 @@ Parameters: `bootstrap.reps` (Bootstrap replicates, default 200).
 
 **Feature-based: Poisson model (after Carne & Ishihara 2020)** — simplifications: Simplified Poisson model: independent features, known-author rate shrunk towards the population rate. Features and data differ from the original study. Calibration step follows Likelihood-rat’s logistic regression.
 
-**Grammar-model LR: LambdaG (after Nini et al. 2024)** — simplifications: Not implemented in Likelihood-rat: the pipeline is conceptual and cannot be run. Classification as "feature-based" is Likelihood-rat’s, for consistency with its architecture decision (to confirm with the author).
+**Grammar-model LR: LambdaG (after Nini et al. 2024)** — simplifications: Applied to Enron email with Likelihood-rat’s author split (70/20/10), every same-author pair and sampled different-author pairs. The original study used a 40/60 split with one same-author and one different-author case per author. POSNoise is approximated: closed-class words (by Universal POS tag) and Likelihood-rat’s 152 function words are kept, and other words become their tag. The original word list and placeholder symbols differ. The tagger is winkNLP (English “lite web” model), not necessarily the one used in the original study. Sentences end at final punctuation or a blank line, not at every line break, because the email text is wrapped. r = 30 reference models (the paper uses 100 and reports that results level off by 30). Reference samples match the size of the known material to within about ±11%, so that reference models can be shared between comparisons. The reference population is the training authors. Kneser-Ney discount 0.75; natural logarithms; each sentence end counts as a token. Classification as "feature-based" is Likelihood-rat’s, for consistency with its architecture decision (to confirm with the author).
 
 ## References
 
@@ -250,15 +250,18 @@ APA 7th edition. All entries are marked unchecked until verified against the ori
 - Brümmer, N., & du Preez, J. (2006). Application-independent evaluation of speaker detection. *Computer Speech & Language, 20*(2–3), 230–275. https://doi.org/10.1016/j.csl.2005.08.001 (key `brummer2006`)
 - Burrows, J. (2002). ‘Delta’: A measure of stylistic difference and a guide to likely authorship. *Literary and Linguistic Computing, 17*(3), 267–287. https://doi.org/10.1093/llc/17.3.267 (key `burrows2002`)
 - Carne, M., & Ishihara, S. (2020). Feature-based forensic text comparison using a Poisson model for likelihood ratio estimation. In *Proceedings of the 18th Annual Workshop of the Australasian Language Technology Association* (pp. 32–42). Australasian Language Technology Association. https://aclanthology.org/2020.alta-1.4/ (key `carne2020`)
+- Chen, S. F., & Goodman, J. (1999). An empirical study of smoothing techniques for language modeling. *Computer Speech & Language, 13*(4), 359–394. https://doi.org/10.1006/csla.1999.0128 (key `chen1999`)
 - European Network of Forensic Science Institutes. (2015). *ENFSI guideline for evaluative reporting in forensic science*. https://enfsi.eu/docfile/enfsi-guideline-for-evaluative-reporting-in-forensic-science/ (key `enfsi2015`)
 - Evert, S., Proisl, T., Jannidis, F., Reger, I., Pielström, S., Schöch, C., & Vitt, T. (2017). Understanding and explaining Delta measures for authorship attribution. *Digital Scholarship in the Humanities, 32*(Suppl. 2), ii4–ii16. https://doi.org/10.1093/llc/fqx023 (key `evert2017`)
 - Evett, I. W. (1998). Towards a uniform framework for reporting opinions in forensic science casework. *Science & Justice, 38*(3), 198–202. https://doi.org/10.1016/S1355-0306(98)72105-7 (key `evett1998`)
 - Fawcett, T. (2006). An introduction to ROC analysis. *Pattern Recognition Letters, 27*(8), 861–874. https://doi.org/10.1016/j.patrec.2005.10.010 (key `fawcett2006`)
 - Grant, T. (2022). *The idea of progress in forensic authorship analysis*. Elements in Forensic Linguistics. Cambridge University Press. https://doi.org/10.1017/9781108974714 (key `grant2022`)
+- Halvani, O., & Graner, L. (2021). POSNoise: An effective countermeasure against topic biases in authorship analysis. In *Proceedings of the 16th International Conference on Availability, Reliability and Security (ARES 2021)* (Article 47). Association for Computing Machinery. https://doi.org/10.1145/3465481.3470050 (key `halvani2021`)
 - Ishihara, S. (2014). A likelihood ratio-based evaluation of strength of authorship attribution evidence in SMS messages using N-grams. *International Journal of Speech, Language and the Law, 21*(1), 23–49. https://doi.org/10.1558/ijsll.v21i1.23 (key `ishihara2014`)
 - Ishihara, S. (2017). Strength of linguistic text evidence: A fused forensic text comparison system. *Forensic Science International, 278*, 184–197. https://doi.org/10.1016/j.forsciint.2017.06.040 (key `ishihara2017`)
 - Ishihara, S. (2021). Score-based likelihood ratios for linguistic text evidence with a bag-of-words model. *Forensic Science International, 327*, Article 110980. https://doi.org/10.1016/j.forsciint.2021.110980 (key `ishihara2021`)
 - Klimt, B., & Yang, Y. (2004). The Enron corpus: A new dataset for email classification research. In *Machine learning: ECML 2004 (Lecture Notes in Computer Science, Vol. 3201)* (pp. 217–226). Springer. https://doi.org/10.1007/978-3-540-30115-8_22 (key `klimt2004`)
+- Kneser, R., & Ney, H. (1995). Improved backing-off for M-gram language modeling. In *1995 International Conference on Acoustics, Speech, and Signal Processing (ICASSP-95)* (pp. 181–184). IEEE. https://doi.org/10.1109/ICASSP.1995.479394 (key `kneser1995`)
 - Marquis, R., Biedermann, A., Cadola, L., Champod, C., Gueissaz, L., Massonnet, G., Mazzella, W. D., Taroni, F., & Hicks, T. (2016). Discussion on how to implement a verbal scale in a forensic laboratory: Benefits, pitfalls and suggestions to avoid misunderstandings. *Science & Justice, 56*(5), 364–370. https://doi.org/10.1016/j.scijus.2016.05.009 (key `marquis2016`)
 - Martin, A., Doddington, G., Kamm, T., Ordowski, M., & Przybocki, M. (1997). The DET curve in assessment of detection task performance. In *Proceedings of the 5th European Conference on Speech Communication and Technology (Eurospeech 1997)* (pp. 1895–1898). ISCA. https://doi.org/10.21437/Eurospeech.1997-504 (key `martin1997`)
 - Martire, K. A., Kemp, R. I., Watkins, I., Sayle, M. A., & Newell, B. R. (2013). The expression and interpretation of uncertain forensic science evidence: Verbal equivalence, evidence strength, and the weak evidence effect. *Law and Human Behavior, 37*(3), 197–207. https://doi.org/10.1037/lhb0000027 (key `martire2013`)

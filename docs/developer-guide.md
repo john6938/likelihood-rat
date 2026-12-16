@@ -8,14 +8,14 @@ The stack is the same as PRISM's:
 - Vitest (tests);
 - plain DOM through a small hyperscript helper (`h`, `s` in `src/ui/dom.ts`); there is no framework;
 - a Web Worker for computation;
-- KaTeX for equations and fflate for zip uploads.
+- KaTeX for equations, fflate for zip uploads, and winkNLP for part-of-speech tagging (loaded on demand in the worker; see `src/compute/tagger.ts`).
 
 There is no server code.
 
 ```
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 75 tests
+npm test           # 114 tests
 npm run build      # typecheck + production build in dist/
 npm run docs:kb    # regenerate docs/knowledge-base.md and docs/rules.md
 npm run corpus     # rebuild public/corpus/enron.json from corpus-raw/ (see corpus.md)
@@ -112,7 +112,11 @@ Each function in `src/compute/` is tested against values computed independently 
 - reproducibility from the seed;
 - detection of leakage;
 - that the executable presets run on Enron and on simulated data;
-- that LambdaG is blocked.
+- that a described-only method blocks execution.
+
+`tests/lambdag.test.ts` checks the Kneser-Ney models and λG against a Python transcription of the paper's equations, POSNoise, POS n-grams, and LambdaG runs (both POSNoise forms, closed-set, pooled, hybrid).
+
+winkNLP learns unseen words as it reads, so a text's tokens can depend on the texts read before it. The engine therefore takes a tagger *factory* (`EngineTools.tagger`) and makes a new tagger for each run, and it keeps the tags of test-set and case texts from that first pass instead of tagging them again.
 
 ## Charts
 

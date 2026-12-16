@@ -1,18 +1,24 @@
 /**
  * Linguistic feature extraction. Every feature key has the form
  * `<type>:<value>`, e.g. `c3:the` (character 3-gram), `w2:of the`
- * (word bigram), `fw:of` (function word), `p:,` (punctuation mark).
+ * (word bigram), `fw:of` (function word), `p:,` (punctuation mark),
+ * `pos2:DET NOUN` (part-of-speech bigram, Universal POS tags from the tagger).
  * Extraction keeps character offsets so that features can be traced back
  * to the text (Linguistic view).
  */
 
-export type FeatureType = 'char' | 'word' | 'fw' | 'punct' | 'sim';
+export type FeatureType = 'char' | 'word' | 'fw' | 'punct' | 'pos' | 'sim';
+
+/** A tagged token (see posnoise.ts): its characters, offsets and Universal POS tag. */
+export interface PosToken { text: string; start: number; end: number; tag: string }
 
 export interface FeatureSpec {
   char?: { n: number };
   word?: { n: number };
   fw?: boolean;
   punct?: boolean;
+  /** Part-of-speech n-grams: needs the tagger's tokens. */
+  pos?: { n: number };
   lowercase: boolean;
 }
 
@@ -67,7 +73,7 @@ export function charNgramSource(text: string, lowercase: boolean): string {
 
 function add(m: Map<string, number>, k: string, by = 1) { m.set(k, (m.get(k) ?? 0) + by); }
 
-export function extractFeatures(text: string, spec: FeatureSpec): FeatureCounts {
+export function extractFeatures(text: string, spec: FeatureSpec, tags?: PosToken[]): FeatureCounts {
   const counts = new Map<string, number>();
   const totals: Record<string, number> = {};
   if (spec.char) {
@@ -103,17 +109,32 @@ export function extractFeatures(text: string, spec: FeatureSpec): FeatureCounts 
     }
     totals.p = chars;  // per non-space character
   }
+  if (spec.pos) {
+    if (!tags) throw new Error('Part-of-speech n-grams need the tagger.');
+    const n = spec.pos.n;
+    let total = 0;
+    for (let i = 0; i + n <= tags.length; i++) { add(counts, `pos${n}:${tags.slice(i, i + n).map((t) => t.tag).join(' ')}`); total++; }
+    totals[`pos${n}`] = total;
+  }
   return { counts, totals };
 }
 
-/** The type prefix of a feature key: 'c3', 'w1', 'fw', 'p' or 'sim'. */
+/** The type prefix of a feature key: 'c3', 'w1', 'fw', 'p', 'pos2' or 'sim'. */
 export const keyType = (key: string) => key.slice(0, key.indexOf(':'));
 export const keyValue = (key: string) => key.slice(key.indexOf(':') + 1);
 
 /** Character offsets [start, end) of every occurrence of a feature in the text, for highlighting. */
-export function occurrences(text: string, key: string, lowercase = true): [number, number][] {
+export function occurrences(text: string, key: string, lowercase = true, tags?: PosToken[]): [number, number][] {
   const type = keyType(key), value = keyValue(key), out: [number, number][] = [];
-  if (type.startsWith('c')) {
+  if (type.startsWith('pos')) {
+    const n = Number(type.slice(3)), parts = value.split(' ');
+    if (!tags) return out;
+    for (let i = 0; i + n <= tags.length; i++) {
+      let ok = true;
+      for (let j = 0; j < n; j++) if (tags[i + j].tag !== parts[j]) { ok = false; break; }
+      if (ok) out.push([tags[i].start, tags[i + n - 1].end]);
+    }
+  } else if (type.startsWith('c')) {
     const s = charNgramSource(text, lowercase);
     for (let i = s.indexOf(value); i >= 0; i = s.indexOf(value, i + 1)) out.push([i, i + value.length]);
   } else if (type.startsWith('w') || type === 'fw') {

@@ -110,6 +110,34 @@ export const RULES: Rule[] = [
     } : null,
   },
   {
+    id: 'lambdag-calibration',
+    description: 'λG is an uncalibrated log LR that grows with text length.',
+    check: (c) => has(c, 'modelling', 'lambdag') && arch(c) === 'feature' ? {
+      rule: 'lambdag-calibration', severity: est(c) === 'direct' ? 'soft' : 'info', decisions: ['modelling', 'estimation'], options: ['lambdag'],
+      title: est(c) === 'direct' ? 'λG used directly as a log LR' : 'λG needs calibration',
+      message: 'λG adds up a log ratio for every token, so longer texts give larger values, and the language models’ assumptions make it far too extreme. Nini et al. (2024) calibrate it with logistic regression.',
+      suggestion: est(c) === 'direct' ? { decision: 'estimation', option: 'logistic', label: 'Calibrate with logistic regression', replace: true } : undefined,
+    } : null,
+  },
+  {
+    id: 'lambdag-own-input',
+    description: 'LambdaG reads the texts itself; feature and representation choices do not affect it.',
+    check: (c) => has(c, 'modelling', 'lambdag') && arch(c) === 'feature' && c.data.mode === 'empirical' ? {
+      rule: 'lambdag-own-input', severity: 'info', decisions: ['modelling', 'features', 'representation', 'confounding'],
+      title: 'LambdaG makes its own tokens',
+      message: 'LambdaG puts each text through POSNoise and models the result, so the features, representation and topic masking chosen in decisions 4 to 6 do not change its LRs (text-length control does). They are still computed for the Linguistic view.',
+    } : null,
+  },
+  {
+    id: 'tagger-english',
+    description: 'The part-of-speech tagger is trained on English.',
+    check: (c) => c.data.mode === 'empirical' && c.data.corpus === 'upload' && (has(c, 'features', 'pos-ngrams') || (has(c, 'modelling', 'lambdag') && param<string>(c, 'modelling', 'lambdag.noise') !== 'plain')) ? {
+      rule: 'tagger-english', severity: 'info', decisions: ['features', 'modelling'],
+      title: 'The tagger is for English',
+      message: 'Part-of-speech tags come from an English model (winkNLP). For texts in other languages the tags are unreliable: use tagger-free POSNoise, and leave out POS n-grams.',
+    } : null,
+  },
+  {
     id: 'tfidf-function-words',
     description: 'TF-IDF down-weights features present in most documents, such as function words.',
     check: (c) => rep(c) === 'tfidf' && (has(c, 'features', 'function-words') || has(c, 'features', 'punctuation')) ? {
