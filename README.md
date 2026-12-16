@@ -32,6 +32,7 @@ A teaching and research tool. Not validated for casework.
 - [Configuration format](docs/configuration.md)
 - [Knowledge base](docs/knowledge-base.md) and [rules](docs/rules.md) (generated from the source)
 - [Corpora](docs/corpus.md)
+- [How accuracy is evaluated](docs/evaluation.md) (verification of the software, validation of the systems, measured results)
 - [Design decisions](docs/design-decisions.md)
 - [Limitations and outstanding tasks](docs/limitations.md)
 - [Install and deploy](docs/deploy.md)
