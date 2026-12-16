@@ -88,7 +88,7 @@ export function presetChooser(after: () => void): HTMLElement[] {
         h('div', null, h('strong', null, 'Blank configuration'), h('p', { class: 'small' }, 'No decisions made. You make each of the twelve decisions yourself in step 3.')),
         h('button', { class: 'btn', onclick: () => { newBlank(); after(); } }, 'Use'))),
     group('published', 'Based on published systems', 'Inspired by the cited work, with the simplifications listed. Not exact reproductions: none has been verified against the original publication.'),
-    group('conventional', 'Conventional systems', 'One example of each architecture.'),
+    group('conventional', 'Conventional systems', 'Examples of each architecture and of each feature-level model.'),
     group('problematic', 'For exploration', 'A system with deliberate methodological problems. Find and fix them in step 3, Decisions.')];
 }
 

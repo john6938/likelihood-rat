@@ -138,6 +138,73 @@ for N, V in [(1, 6), (3, 8), (10, 5)]:
         "sumCheck": float(sum(kn_prob(ma, tuple(author[0][:N - 1][::-1][:0]) if N == 1 else tuple(([V] * N + author[0])[-(N - 1):]), t) for t in range(V + 2) if t != V)),
     })
 
+# --- Dirichlet-multinomial: scipy.stats.dirichlet_multinomial; the precision s (mean fixed to the pooled
+# proportions + 0.5) maximises the likelihood, found with scipy.optimize.minimize_scalar.
+from scipy.optimize import minimize_scalar
+from scipy.special import gammaln
+types = ["a"] * 3 + ["b"] * 2
+groups = {"a": [0, 1, 2], "b": [3, 4]}
+true_alpha = {"a": np.array([4.0, 2.0, 1.0, 13.0]), "b": np.array([1.5, 3.0, 6.0])}
+units = {"a": 200, "b": 150}
+dm_rows, dm_den = [], []
+for _ in range(30):
+    r, d = np.zeros(5), np.zeros(5)
+    for t, idx in groups.items():
+        x = rng.multinomial(units[t], rng.dirichlet(true_alpha[t]))
+        r[idx] = x[:-1]; d[idx] = units[t]
+    dm_rows.append(r); dm_den.append(d)
+def cats(r, d, idx):
+    x = r[idx]
+    return np.append(x, d[idx[0]] - x.sum())
+fit = {}
+for t, idx in groups.items():
+    X = np.array([cats(r, d, idx) for r, d in zip(dm_rows, dm_den)])
+    mu = (X.sum(0) + 0.5) / (X.sum() + 0.5 * X.shape[1])
+    nll = lambda u: -sum(stats.dirichlet_multinomial.logpmf(x, np.exp(u) * mu, x.sum()) for x in X)
+    u = minimize_scalar(nll, bounds=(-5, 15), method="bounded", options={"xatol": 1e-10}).x
+    fit[t] = (mu, float(np.exp(u)))
+qr, qd = dm_rows[0], dm_den[0]; kr, kd = dm_rows[1], dm_den[1]; c_w = 0.7
+lnlr = 0.0
+for t, idx in groups.items():
+    mu, s_t = fit[t]; q = cats(qr, qd, idx); k = cats(kr, kd, idx)
+    lnlr += stats.dirichlet_multinomial.logpmf(q, s_t * mu + c_w * k, q.sum()) - stats.dirichlet_multinomial.logpmf(q, s_t * mu, q.sum())
+out["dm"] = {"rows": [r.tolist() for r in dm_rows], "denom": [d.tolist() for d in dm_den], "types": types,
+             "s": {t: fit[t][1] for t in groups}, "c": c_w, "lnLR": float(lnlr),
+             "gammaln": {"x": [0.1, 0.5, 1.0, 2.5, 7.3, 123.4, 5000.5], "y": gammaln([0.1, 0.5, 1.0, 2.5, 7.3, 123.4, 5000.5]).tolist()}}
+
+# --- MVKD (Aitken & Lucy 2004): estimates as defined in the paper, and the LR in its factored form
+# (a normal density of the difference times a kernel density at the precision-weighted mean), with SciPy densities.
+mv_p, mv_X, mv_a = 3, [], []
+for a in range(15):
+    mu_a = rng.normal(0, 1.0, mv_p)
+    for _ in range(int(rng.integers(4, 8))):
+        mv_X.append(mu_a + rng.normal(0, 0.6, mv_p)); mv_a.append(a)
+mv_X = np.array(mv_X); mv_a = np.array(mv_a)
+ids = np.unique(mv_a); m_auth = len(ids); N = len(mv_X)
+means = np.array([mv_X[mv_a == a].mean(0) for a in ids])
+Sw = sum(np.outer(x - means[np.where(ids == a)[0][0]], x - means[np.where(ids == a)[0][0]]) for x, a in zip(mv_X, mv_a))
+Sstar = sum(np.outer(mu - means.mean(0), mu - means.mean(0)) for mu in means)
+U = Sw / (N - m_auth)
+C = Sstar / (m_auth - 1) - Sw / ((N / m_auth) * (N - m_auth))
+if np.any(np.linalg.eigvalsh(C) <= 0):
+    C = Sstar / (m_auth - 1)
+h = (4 / (m_auth * (2 * mv_p + 1))) ** (1 / (mv_p + 4))
+def mvkd_lr(y1, n1, y2, n2):
+    D1, D2 = U / n1, U / n2
+    W = np.linalg.inv(np.linalg.inv(D1) + np.linalg.inv(D2))
+    ystar = W @ (np.linalg.solve(D1, y1) + np.linalg.solve(D2, y2))
+    num = stats.multivariate_normal.pdf(y1 - y2, np.zeros(mv_p), D1 + D2) * np.mean([stats.multivariate_normal.pdf(ystar, mu, W + h * h * C) for mu in means])
+    den = np.prod([np.mean([stats.multivariate_normal.pdf(y, mu, D + h * h * C) for mu in means]) for y, D in ((y1, D1), (y2, D2))])
+    return float(np.log(num / den))
+y_same = mv_X[mv_a == 0]; y_other = mv_X[mv_a == 1]
+out["mvkd"] = {"X": mv_X.tolist(), "authors": mv_a.tolist(), "U": U.tolist(), "C": C.tolist(), "h": h,
+               "cases": [
+                   {"yk": y_same[1].tolist(), "nk": 1, "yq": y_same[0].tolist(), "nq": 1, "lnLR": mvkd_lr(y_same[1], 1, y_same[0], 1)},
+                   {"yk": y_other[0].tolist(), "nk": 1, "yq": y_same[0].tolist(), "nq": 1, "lnLR": mvkd_lr(y_other[0], 1, y_same[0], 1)},
+                   {"yk": y_same[1:].mean(0).tolist(), "nk": len(y_same) - 1, "yq": y_same[0].tolist(), "nq": 1, "lnLR": mvkd_lr(y_same[1:].mean(0), len(y_same) - 1, y_same[0], 1)},
+                   {"yk": [0.3, -1.2, 2.0], "nk": 2, "yq": [0.1, -0.4, 1.1], "nq": 3, "lnLR": mvkd_lr(np.array([0.3, -1.2, 2.0]), 2, np.array([0.1, -0.4, 1.1]), 3)},
+               ]}
+
 with open(sys.argv[1], "w") as f:
     json.dump(out, f, indent=1)
 print("wrote", sys.argv[1])

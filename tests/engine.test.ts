@@ -72,7 +72,7 @@ describe('simulation', () => {
   });
   it('blocks execution when a method is only described', () => {
     const c = configFromPreset('carne-poisson');
-    c.decisions.modelling.selected = ['dirichlet-multinomial'];
+    c.decisions.estimation.selected = ['pav-cal'];
     expect(assess(c).blockers.length).toBeGreaterThan(0);
   });
 });

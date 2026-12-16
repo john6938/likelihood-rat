@@ -66,7 +66,7 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
   if (!r || !cs) return h('div', { class: 'view view-linguistic' }, banner, r && !cs ? h('p', null, 'The case was not evaluated. ', r.warnings.join(' ')) : null);
   const keys = r.vocab.keys;
   const arch = first(c.cfg, 'architecture');
-  const terms = cs.poissonTerms;
+  const terms = cs.featureTerms;
   const order = keys.map((_, j) => j).sort((a, b) => sortBy === 'contribution' && terms
     ? Math.abs(terms[b]) - Math.abs(terms[a])
     : (cs.qCounts[b] + cs.kCounts[b]) - (cs.qCounts[a] + cs.kCounts[a]));
@@ -88,9 +88,12 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
   vline(f, kv, { stroke: DA, 'stroke-width': 2.5, 'stroke-dasharray': '5 3' });
   const typical = r.population.sd[j] > 0 ? (qv / 1000 - r.population.mean[j]) / r.population.sd[j] : 0;
 
-  const contribNote = r.lambdaG ? (arch === 'hybrid' ? 'LambdaG reads the texts directly, so these features feed only the score-based subsystem. See the token-by-token λG above.' : 'LambdaG reads the texts directly: these features are shown for exploration and do not change its LR. See the token-by-token λG above.')
+  const fName = r.dm ? 'Dirichlet-multinomial' : r.mvkd ? 'MVKD' : 'Poisson';
+  const contribNote = r.mvkd ? `MVKD compares the ${r.mvkd.features.length} most frequent features jointly, with their correlations (${r.mvkd.features.map((k) => featureLabel(k).shown).join(', ')}), so a single feature’s contribution cannot be isolated.`
+    : r.dm && arch === 'feature' ? `Contributions to the uncalibrated Dirichlet-multinomial log LR. A further ${cs.featureTermsRest !== undefined ? (cs.featureTermsRest >= 0 ? '+' : '') + cs.featureTermsRest.toFixed(2) : '—'} comes from the “other” bins and text length. The features of a type are modelled together, so these terms are not independent effects.`
+    : r.lambdaG ? (arch === 'hybrid' ? 'LambdaG reads the texts directly, so these features feed only the score-based subsystem. See the token-by-token λG above.' : 'LambdaG reads the texts directly: these features are shown for exploration and do not change its LR. See the token-by-token λG above.')
     : arch === 'feature' ? 'Contributions to the uncalibrated Poisson log LR. They add up exactly — but only because the model assumes independent features, which is not true of real texts.'
-    : arch === 'hybrid' ? 'Contributions are shown for the Poisson subsystem only. After fusion, the contribution of an individual feature cannot be isolated.'
+    : arch === 'hybrid' ? `Contributions are shown for the ${fName} subsystem only. After fusion, the contribution of an individual feature cannot be isolated.`
       : 'This score-based system compares whole vectors: the contribution of a single feature to the LR cannot be isolated, because the LR depends on the calibration data, not on the features directly.';
 
   return h('div', { class: 'view view-linguistic' }, banner,
@@ -110,7 +113,7 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
           h('div', { class: 'row-head' }, h('h3', { class: 'sub-title' }, `Features (${keys.length} in the vocabulary)`),
             terms ? h('div', { class: 'segmented small' }, ['frequency', 'contribution'].map((k) => h('button', { class: sortBy === k ? 'on' : '', 'aria-pressed': String(sortBy === k), onclick: () => { sortBy = k as typeof sortBy; notify(); } }, k === 'frequency' ? 'By frequency' : 'By contribution'))) : null),
           h('table', { class: 'data-table feat-table' },
-            h('thead', null, h('tr', null, h('th', null, 'Feature'), h('th', { 'data-tip': 'Rate per 1,000 units in each text, and the training-population mean' }, 'Rate per 1,000: Q · K · population'), terms ? h('th', { 'data-tip': 'Term of the uncalibrated Poisson ln LR' }, 'ln LR term') : null)),
+            h('thead', null, h('tr', null, h('th', null, 'Feature'), h('th', { 'data-tip': 'Rate per 1,000 units in each text, and the training-population mean' }, 'Rate per 1,000: Q · K · population'), terms ? h('th', { 'data-tip': `Term of the uncalibrated ${fName} ln LR` }, 'ln LR term') : null)),
             h('tbody', null, order.slice(0, 25).map((i) => {
               const k = keys[i], q = per(cs.qCounts[i], cs.qUnits[i]), kk = per(cs.kCounts[i], cs.kUnits[i]), m = 1000 * r.population.mean[i];
               return h('tr', { class: k === selKey ? 'sel' : '', tabindex: '0', onclick: () => select({ kind: 'feature', key: k }), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') select({ kind: 'feature', key: k }); } },

@@ -15,7 +15,7 @@ It shows every system from eight synchronised perspectives: Decision, Pipeline, 
 - **Executable methods** are implemented and tested against NumPy, SciPy and scikit-learn:
   - features: character and word n-grams, function words, punctuation, part-of-speech n-grams (tagged in the browser by winkNLP);
   - representations: counts, relative frequencies, binary, TF-IDF, z-scores;
-  - models: the Poisson feature-based LR and LambdaG (grammar models, after Nini et al. 2024); cosine, Euclidean and Manhattan scores;
+  - models: feature-based Poisson, Dirichlet-multinomial and MVKD (multivariate kernel density) models, and LambdaG (grammar models, after Nini et al. 2024); cosine, Euclidean and Manhattan scores;
   - calibration and fusion: logistic regression, KDE, Gaussian;
   - metrics: Cllr, Cllr min, EER, Tippett, DET and ROC, with author-level bootstrap intervals.
 - **Presets** after Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024), plus conventional and deliberately problematic systems.

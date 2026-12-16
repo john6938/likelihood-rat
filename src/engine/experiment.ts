@@ -8,6 +8,8 @@ import { caseKey, computationKey, type Config } from '../config/schema';
 import { fitGaussian, fitKde, fitLogistic, gaussianLnLR, kdeLnLR, LN10, logisticLnLR, type LogisticModel } from '../compute/calibrate';
 import { cllr, eer, minCllr, type Summary, summarise } from '../compute/metrics';
 import { fitPoissonBackground, poissonLnLR } from '../compute/poisson';
+import { dmLnLR, fitDirichletMultinomial } from '../compute/dirichlet';
+import { fitMvkd, meanVector, mvkdLnLR } from '../compute/mvkd';
 import { applyTransform, buildVocabulary, countMatrix, type FittedTransform, fitTransform, type Representation, type Vocabulary } from '../compute/represent';
 import { createRng } from '../compute/rng';
 import { SCORE_FUNCTIONS, type ScoreFunction } from '../compute/score';
@@ -63,7 +65,10 @@ export interface CaseResult {
   qVec?: number[]; kVec?: number[];
   score?: number;
   uncalibratedLnLR?: number;
-  poissonTerms?: number[];
+  /** Per-feature terms of a count model's uncalibrated ln LR (Poisson or Dirichlet-multinomial). */
+  featureTerms?: number[];
+  /** Dirichlet-multinomial: the part of the ln LR not attributable to single features (the "other" bins and text length). */
+  featureTermsRest?: number;
   /** LambdaG: the questioned text in POSNoise form, sentence by sentence, with λG per token (the last term of a sentence is <EOS>). */
   lambdaG?: { sentences: { noise: string[]; words: string[]; terms: number[] }[]; total: number; refSize: number; knownSentences: number };
   log10LR: number;
@@ -107,6 +112,10 @@ export interface ExperimentResult {
   scoreFn?: ScoreFunction;
   higherIsSimilar?: boolean;
   /** LambdaG settings and sizes, when the feature-level model is LambdaG. */
+  /** Dirichlet-multinomial: fitted precision per feature type, and the known-text weight. */
+  /** MVKD: the fixed feature set (most frequent first), bandwidth and training sizes. */
+  mvkd?: { features: string[]; h: number; nAuthors: number; nDocs: number; cFallback: boolean };
+  dm?: { c: number; types: { type: string; s: number; nDocs: number; converged: boolean }[] };
   lambdaG?: { n: number; r: number; noise: 'tagged' | 'plain'; vocabSize: number; poolSentences: number; sentencesPerDoc: number };
   calibration: Calibration;
   test: { ssLog10: number[]; dsLog10: number[]; ssIn: number[]; dsIn: number[]; ssAuthor: number[]; dsA: number[]; dsB: number[]; leakage: boolean };
@@ -225,7 +234,9 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   const leakage = first(c, 'validation') === 'same-data';
   const lgOn = useF && has(c, 'modelling', 'lambdag');
   const lgNoise = param<string>(c, 'modelling', 'lambdag.noise') === 'plain' ? 'plain' : 'tagged';
-  const usePoisson = useF && !lgOn;
+  const usePoisson = useF && has(c, 'modelling', 'poisson');
+  const useDM = useF && has(c, 'modelling', 'dirichlet-multinomial');
+  const useMvkd = useF && has(c, 'modelling', 'mvkd');
   if (needsTagger(c) && !tools.tagger) throw new Error('The part-of-speech tagger is not loaded.');
   const tagger = needsTagger(c) ? tools.tagger!() : null;
 
@@ -311,9 +322,29 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   const relTrain = mTrain.rows.map((r, i) => applyTransform({ kind: 'relative' }, r, mTrain.denom[i]));
   const p = vocab.keys.length;
   const popMean = Array.from({ length: p }, (_, j) => mean(relTrain.map((r) => r[j])));
+
+  // ---------------------------------------------------------------- MVKD: a fixed set of the p most frequent features (training texts)
+  const mvP = Math.min(param<number>(c, 'modelling', 'mvkd.p'), p);
+  const mvIdx = useMvkd ? popMean.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, mvP).map(([, j]) => j) : [];
+  const pick = (v: Float64Array) => Float64Array.from(mvIdx, (j) => v[j]);
+  let mv: ReturnType<typeof fitMvkd> | null = null;
+  if (useMvkd) {
+    progress(0.57, 'Fitting the MVKD model (training texts)');
+    if (sp.train.length <= mvP + 1) throw new Error(`MVKD with ${mvP} features needs more than ${mvP + 1} training authors (there are ${sp.train.length}). Use fewer features.`);
+    mv = fitMvkd(vec(mTrain).map(pick), trainDocs.map((d) => d.author));
+    if (mv.cFallback) warnings.push('MVKD: the corrected between-author covariance was not positive definite, so the covariance of the author means was used.');
+  }
+  /** MVKD ln LR: the questioned vector against the mean of the known vectors. */
+  const mvLnLR = (qv: Float64Array, kvs: Float64Array[]) => mvkdLnLR(meanVector(kvs.map(pick)), kvs.length, pick(qv), 1, mv!);
   const popSd = popMean.map((m, j) => Math.sqrt(relTrain.reduce((s, r) => s + (r[j] - m) ** 2, 0) / relTrain.length));
   const bg = usePoisson ? fitPoissonBackground(mTrain.rows, mTrain.denom) : null;
   const shrink = param<number>(c, 'modelling', 'poisson.c');
+  const dm = useDM ? fitDirichletMultinomial(mTrain.rows, mTrain.denom, vocab.types) : null, dmC = param<number>(c, 'modelling', 'dm.c');
+  dm?.types.filter((t) => !t.converged).forEach((t) => warnings.push(`Dirichlet-multinomial: the precision of feature type “${t.type}” did not converge.`));
+  /** The count model's ln LR (Poisson or Dirichlet-multinomial) for questioned counts q and known counts k. */
+  const countLnLR = (qr: Float64Array, qd: Float64Array, kr: Float64Array, kd: Float64Array): { lnLR: number; terms: Float64Array; rest?: number } =>
+    usePoisson ? poissonLnLR(qr, qd, kr, kd, bg!, shrink) : dmLnLR(qr, qd, kr, kd, dm!, dmC);
+  const useCounts = usePoisson || useDM;
 
   // ---------------------------------------------------------------- comparisons
   const cap = c.data.maxDifferentPairs;
@@ -351,7 +382,8 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     const both = (k: number, q: number, a: number, i: number) => {
       const kk = K(k, q, a);
       return {
-        f: lg ? lg[i] : usePoisson ? poissonLnLR(m.rows[q], m.denom[q], kk.row, kk.den, bg!, shrink).lnLR : NaN,
+        f: lg ? lg[i] : useCounts ? countLnLR(m.rows[q], m.denom[q], kk.row, kk.den).lnLR
+          : useMvkd ? mvLnLR(v[q], (k >= 0 ? [k] : set.map((d, j) => (d.author === a && j !== q ? j : -1)).filter((j) => j >= 0)).map((j) => v[j])) : NaN,
         s: useS ? SCORE_FUNCTIONS[sFn!].fn(v[q], kk.vec) : NaN,
       };
     };
@@ -460,7 +492,9 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     };
     let x1: number, x2: number | undefined, terms: Float64Array | undefined, score: number | undefined, unc: number | undefined;
     let lgCase: CaseResult['lambdaG'];
-    if (usePoisson) { const r = poissonLnLR(m.rows[1], m.denom[1], m.rows[0], m.denom[0], bg!, shrink); unc = r.lnLR; terms = r.terms; }
+    let termsRest: number | undefined;
+    if (useCounts) { const r = countLnLR(m.rows[1], m.denom[1], m.rows[0], m.denom[0]); unc = r.lnLR; terms = r.terms; termsRest = r.rest; }
+    if (useMvkd) unc = mvLnLR(qv, mk.rows.map((r, i) => applyTransform(tf, r, mk.denom[i])));
     if (lgOn) {
       const kIds = k.map(lgIds), qIds = lgIds(q);
       unc = scoreLambdaG([{ q: qIds, known: kIds, knownKey: 'k', qKey: 'q' }], lgSetup!)[0];
@@ -477,7 +511,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       key: caseKey(c), qLabel, kLabel, truth, source: c.data.case.source, q: qInfo, k: kInfo, qText: q.text, kText: joined((d) => d.text), qRaw: q.raw, kRaw: joined((d) => d.raw),
       qTags: q.tags, kTags: kTags(),
       qCounts: Array.from(m.rows[1]), kCounts: Array.from(m.rows[0]), qUnits: Array.from(m.denom[1]), kUnits: Array.from(m.denom[0]),
-      qVec: Array.from(qv), kVec: Array.from(kv), score, uncalibratedLnLR: unc, poissonTerms: terms && Array.from(terms), lambdaG: lgCase,
+      qVec: Array.from(qv), kVec: Array.from(kv), score, uncalibratedLnLR: unc, featureTerms: terms && Array.from(terms), featureTermsRest: termsRest, lambdaG: lgCase,
       log10LR: clamp(toLn(x1, x2) / LN10),
     };
   } catch (e) {
@@ -501,7 +535,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       if (!use.length) return null;
       const row = new Float64Array(p), den = new Float64Array(p);
       for (const i of use) { addTo(row, mTest.rows[i]); addTo(den, mTest.denom[i]); }
-      return { row, den, vec: applyTransform(tf, row, den) };
+      return { row, den, vec: applyTransform(tf, row, den), idx: use };
     };
     /** LambdaG values by questioned document and candidate, computed in one batch (reference models are shared). */
     const lgVal = new Map<string, number>();
@@ -520,7 +554,8 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     const lnLRs = (qRow: Float64Array, qDen: Float64Array, qVec: Float64Array, skip: number, qDoc?: Doc) => cand.map((a) => {
       const k = known(a, skip);
       if (!k) return null;
-      const f = lgOn ? lgVal.get(`${qDoc!.id}|${a}`)! : usePoisson ? poissonLnLR(qRow, qDen, k.row, k.den, bg!, shrink).lnLR : NaN;
+      const f = lgOn ? lgVal.get(`${qDoc!.id}|${a}`)! : useCounts ? countLnLR(qRow, qDen, k.row, k.den).lnLR
+        : useMvkd ? mvLnLR(qVec, k.idx.map((i) => vTest[i])) : NaN;
       const sc = useS ? SCORE_FUNCTIONS[sFn!].fn(qVec, k.vec) : NaN;
       const x1 = arch === 'hybrid' ? f : useF ? f : sc;
       return Math.max(-30 * LN10, Math.min(30 * LN10, toLn(x1, arch === 'hybrid' ? sc : undefined)));
@@ -576,6 +611,8 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     transform: { kind: tf.kind, idf: tf.idf && Array.from(tf.idf), mean: tf.mean && Array.from(tf.mean), sd: tf.sd && Array.from(tf.sd) },
     population: { mean: popMean, sd: popSd, mu: bg ? Array.from(bg.mu) : undefined, perDoc: relTrain.slice(0, 400).map((r) => Array.from(r)) },
     scoreFn: sFn, higherIsSimilar: sFn ? SCORE_FUNCTIONS[sFn].higherIsSimilar : undefined,
+    mvkd: mv ? { features: mvIdx.map((j) => vocab.keys[j]), h: mv.h, nAuthors: mv.nAuthors, nDocs: mv.nDocs, cFallback: mv.cFallback } : undefined,
+    dm: dm ? { c: dmC, types: dm.types.map((t) => ({ type: t.type, s: t.s, nDocs: t.nDocs, converged: t.converged })) } : undefined,
     lambdaG: lgSetup ? { n: lgSetup.n, r: lgSetup.r, noise: lgNoise, vocabSize: lgSetup.vocabSize, poolSentences: lgSetup.pool.length, sentencesPerDoc: docs.reduce((a, d) => a + (d.lg?.length ?? 0), 0) / docs.length } : undefined,
     calibration: calib,
     test: { ssLog10: ssC, dsLog10: dsC, ssIn: iTest.ss, dsIn: iTest.ds, ssAuthor: pTest.ss.map((x) => x.a), dsA: pTest.ds.map((x) => x.a), dsB: pTest.ds.map((x) => x.b), leakage },

@@ -146,22 +146,39 @@ export function generatePipeline(c: Config): Pipeline {
       link('train:bg', `${lane}:fmodel`, 'counts', true);
     }
   } else if (useF) {
-    add({ id: 'train:bg', lane: 'train', col: 5, sub: subF, kind: 'fit', label: 'Population rates μ', sub_label: name('modelling', fModel), decisions: ['modelling', 'population'], options: fModel ? [fModel] : [],
-      status: statusOf(c, 'modelling', fModel ? [fModel] : []), inType: 'counts', outType: 'counts', params: { ...c.decisions.modelling.params },
-      description: 'Estimates each feature’s rate in the background population from the training documents.', pseudocode: 'μ_j ← (Σ counts_j + 0.5) / (Σ units_j + 1)  over training docs', code: 'poisson' });
+    const fm = fModel === 'dirichlet-multinomial' ? {
+      bg: 'Population Dirichlet α', bgDesc: 'Estimates each feature type’s mean proportions μ and precision s (how much texts vary) from the training documents.',
+      bgPseudo: 'for each feature type:\n  μ ← (pooled counts + 0.5) / total, incl. an “other” bin\n  s ← maximum likelihood (Newton’s method on ln s)\n  α ← s·μ',
+      desc: 'For each pair (questioned, known): ln LR = ln DM(q; α + c·k) − ln DM(q; α), summed over feature types.',
+      pseudo: 'for each pair (Q, K), each feature type:\n  lnLR += ln DM(q; α + c·k) − ln DM(q; α)', code: 'dm', inT: 'counts' as DataType,
+    } : fModel === 'mvkd' ? {
+      bg: 'Covariances U, C', bgDesc: 'Picks the p most frequent features and estimates the within-author covariance U, the between-author covariance C, the author means and the kernel bandwidth h from the training documents.',
+      bgPseudo: 'features ← p most frequent in training\nU ← pooled within-author covariance\nC ← covariance of author means − U/n̄\nh ← (4 / (m(2p+1)))^(1/(p+4))',
+      desc: 'For each pair (questioned, known): the Aitken & Lucy (2004) LR, a two-level model with kernel densities over the training authors’ means.',
+      pseudo: 'for each pair (Q, K):\n  num ← mean_i N₂ₚ([ȳK; ȳQ]; [x̄ᵢ; x̄ᵢ], joint covariance)\n  den ← mean_i Nₚ(ȳK; x̄ᵢ, U/nK + h²C) · mean_i Nₚ(ȳQ; x̄ᵢ, U + h²C)\n  lnLR ← ln num − ln den', code: 'mvkd', inT: 'real-vectors' as DataType,
+    } : {
+      bg: 'Population rates μ', bgDesc: 'Estimates each feature’s rate in the background population from the training documents.',
+      bgPseudo: 'μ_j ← (Σ counts_j + 0.5) / (Σ units_j + 1)  over training docs',
+      desc: 'For each pair (questioned, known): ln LR = Σ_j [q_j ln(λ_j/μ_j) − n_j(λ_j − μ_j)], with λ from the known text and μ from the population.',
+      pseudo: 'for each pair (Q, K):\n  λ ← (k + c·μ)/(m + c)\n  lnLR ← Σ q·ln(λ/μ) − n·(λ − μ)', code: 'poisson', inT: 'counts' as DataType,
+    };
+    add({ id: 'train:bg', lane: 'train', col: 5, sub: subF, kind: 'fit', label: fm.bg, sub_label: name('modelling', fModel), decisions: ['modelling', 'population'], options: fModel ? [fModel] : [],
+      status: statusOf(c, 'modelling', fModel ? [fModel] : []), inType: fm.inT, outType: fm.inT, params: { ...c.decisions.modelling.params },
+      description: fm.bgDesc, pseudocode: fm.bgPseudo, code: fm.code });
     // In a hybrid system the probability model reads raw counts; the representation feeds the score branch.
-    const fSrc = (lane: Lane) => (a === 'hybrid' ? `${lane}:features` : `${lane}:repr`);
-    const fType: DataType = a === 'hybrid' ? 'counts' : reprOut;
+    // MVKD reads the representation's vectors in either architecture.
+    const rawCounts = a === 'hybrid' && fModel !== 'mvkd';
+    const fSrc = (lane: Lane) => (rawCounts ? `${lane}:features` : `${lane}:repr`);
+    const fType: DataType = rawCounts ? 'counts' : reprOut;
     link(fSrc('train'), 'train:bg', fType);
     for (const lane of ['cal', 'test', 'case'] as Lane[]) {
       add({ id: `${lane}:fmodel`, lane, col: 5, sub: subF, kind: 'process', label: fModel ? `${name('modelling', fModel)} LR` : 'Feature-level model not chosen',
         sub_label: lane === 'case' ? 'Case comparison' : 'Pairwise comparisons', decisions: ['modelling', 'architecture'], options: fModel ? [fModel] : [],
-        status: statusOf(c, 'modelling', fModel ? [fModel] : []), inType: 'counts', outType: 'uncalibrated-llr', params: { ...c.decisions.modelling.params },
-        description: 'For each pair (questioned, known): ln LR = Σ_j [q_j ln(λ_j/μ_j) − n_j(λ_j − μ_j)], with λ from the known text and μ from the population.',
-        pseudocode: 'for each pair (Q, K):\n  λ ← (k + c·μ)/(m + c)\n  lnLR ← Σ q·ln(λ/μ) − n·(λ − μ)', code: 'poisson' });
+        status: statusOf(c, 'modelling', fModel ? [fModel] : []), inType: fm.inT, outType: 'uncalibrated-llr', params: { ...c.decisions.modelling.params },
+        description: fm.desc, pseudocode: fm.pseudo, code: fm.code });
       const e = edges.push({ from: fSrc(lane), to: `${lane}:fmodel`, type: fType });
-      if (fModel === 'poisson' && fType !== 'counts') edges[e - 1].problem = 'Poisson model needs counts but receives continuous values.';
-      link('train:bg', `${lane}:fmodel`, 'counts', true);
+      if ((fModel === 'poisson' || fModel === 'dirichlet-multinomial') && fType !== 'counts') edges[e - 1].problem = `${name('modelling', fModel)} needs counts but receives continuous values.`;
+      link('train:bg', `${lane}:fmodel`, fm.inT, true);
     }
   }
   if (useS) {

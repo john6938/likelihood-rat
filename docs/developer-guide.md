@@ -104,6 +104,8 @@ Each function in `src/compute/` is tested against values computed independently 
 | ROC and EER | scikit-learn `roc_curve` |
 | KDE and Gaussian | scipy |
 | Poisson log-pmf | scipy |
+| Dirichlet-multinomial | scipy `dirichlet_multinomial`; precision fitted with `minimize_scalar` |
+| MVKD | the factored formula of Aitken & Lucy (2004), with scipy `multivariate_normal` |
 | Cllr and Cllr min | numpy implementations of the published formulas (Brümmer & du Preez 2006) |
 
 `tests/engine.test.ts` checks:
@@ -113,6 +115,8 @@ Each function in `src/compute/` is tested against values computed independently 
 - detection of leakage;
 - that the executable presets run on Enron and on simulated data;
 - that a described-only method blocks execution.
+
+`tests/featuremodels.test.ts` checks the Dirichlet-multinomial and MVKD models against those values, and runs both on Enron.
 
 `tests/lambdag.test.ts` checks the Kneser-Ney models and λG against a Python transcription of the paper's equations, POSNoise, POS n-grams, and LambdaG runs (both POSNoise forms, closed-set, pooled, hybrid).
 

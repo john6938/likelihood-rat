@@ -81,6 +81,20 @@ export const PRESETS: Preset[] = [
       architecture: { selected: ['feature'] }, modelling: { selected: ['poisson'] }, estimation: { selected: ['logistic'] }, ...evaluation },
   },
   {
+    id: 'feature-dm', name: 'Feature-based system with overdispersion', kind: 'conventional',
+    summary: 'Function-word counts, Dirichlet-multinomial model (texts by one author may vary), logistic-regression calibration.',
+    refs: ['madsen2005'],
+    decisions: { ...conceptual, features: { selected: ['function-words'] }, representation: { selected: ['counts'] }, confounding: { selected: ['fixed-length'] },
+      architecture: { selected: ['feature'] }, modelling: { selected: ['dirichlet-multinomial'], params: { 'dm.c': 1 } }, estimation: { selected: ['logistic'] }, ...evaluation },
+  },
+  {
+    id: 'feature-mvkd', name: 'Feature-based system with MVKD', kind: 'conventional',
+    summary: 'Standardised rates of the 10 most frequent function words, multivariate kernel density model, logistic-regression calibration.',
+    refs: ['aitken2004'],
+    decisions: { ...conceptual, features: { selected: ['function-words'] }, representation: { selected: ['zscore'] }, confounding: { selected: ['fixed-length'] },
+      architecture: { selected: ['feature'] }, modelling: { selected: ['mvkd'], params: { 'mvkd.p': 10 } }, estimation: { selected: ['logistic'] }, ...evaluation },
+  },
+  {
     id: 'hybrid-fusion', name: 'Hybrid system with logistic-regression fusion', kind: 'conventional',
     summary: 'Function words and punctuation: a Poisson subsystem and a cosine subsystem, fused on calibration pairs. Conceptually similar to fused systems such as Ishihara (2017), not a reproduction.',
     refs: ['ishihara2017', 'morrison2013'],

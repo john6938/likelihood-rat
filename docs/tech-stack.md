@@ -16,7 +16,7 @@ The application has three layers:
 
 | Layer | Role | Location |
 |---|---|---|
-| Knowledge base and rules | The 12 methodological decisions, their options, explanations, formulas and references; 29 compatibility rules | `src/kb/`, `src/rules/` |
+| Knowledge base and rules | The 12 methodological decisions, their options, explanations, formulas and references; 31 compatibility rules | `src/kb/`, `src/rules/` |
 | Computation engine | Pure functions for the statistics; one function that runs a whole configured system | `src/compute/`, `src/engine/` |
 | Interface | State store, five-step workflow, eight synchronised views, dialogs, charts | `src/app/`, `src/views/`, `src/ui/` |
 
@@ -66,8 +66,10 @@ All statistical functions are implemented in TypeScript as pure functions: the s
 - confound control by fixed text length, and topic masking by text distortion after Stamatatos (2017);
 - representations: raw counts, relative frequencies, TF-IDF, z-scores, presence/absence. Every representation is fitted on the training authors only.
 
-**Models** (`poisson.ts`, `lambdag.ts`, `posnoise.ts`, `score.ts`):
+**Models** (`poisson.ts`, `dirichlet.ts`, `mvkd.ts`, `lambdag.ts`, `posnoise.ts`, `score.ts`):
 - feature-based: a Poisson model with shrinkage towards population rates (after Carne & Ishihara 2020);
+- feature-based: a Dirichlet-multinomial model, which allows for overdispersion. Each feature type is one multinomial with an “other” bin; the precision of each type is fitted by maximum likelihood (Newton's method on ln s, after Minka 2000);
+- feature-based: multivariate kernel density (MVKD; Aitken & Lucy 2004) on a fixed set of the p most frequent features, with in-house Cholesky factorisation and log-sum-exp;
 - feature-based: LambdaG (after Nini et al. 2024). Texts are reduced to grammar by POSNoise (with the tagger, or tagger-free), split into sentences, and modelled by order-N n-gram language models with interpolated Kneser-Ney smoothing, compiled into flat hash tables. λG compares the known author's model with r reference models fitted to samples of training sentences. Reference samples are matched to the known material's size on a geometric grid (within about ±11%), so that each questioned text's reference part is computed once per size;
 - score-based: cosine similarity, Euclidean distance and Manhattan distance;
 - hybrid: a feature-based and a score-based subsystem combined by logistic-regression fusion.
@@ -104,12 +106,15 @@ Each statistical function is tested against values computed independently in Pyt
 | ROC curve and EER | scikit-learn `roc_curve` |
 | Kernel density and Gaussian densities | SciPy |
 | Poisson log-probability | SciPy |
+| Dirichlet-multinomial log-probability, and the fitted precision | SciPy `dirichlet_multinomial` and `minimize_scalar` |
+| MVKD | Aitken & Lucy's (2004) factored formula, with SciPy `multivariate_normal` (the TypeScript uses an equivalent joint form) |
 | Kneser-Ney language models and λG | a direct Python transcription of the equations in Nini et al. (2024), with explicit n-gram counts |
 | Cllr and Cllr min | NumPy implementation of the published formulas |
 
-The test suite (Vitest) has 114 tests in five files:
+The test suite (Vitest) has 130 tests in six files:
 - **statistical functions** against the reference values;
 - **LambdaG**: language models and λG against the reference values, POSNoise, part-of-speech features, and runs with both forms of POSNoise, closed-set attribution and a hybrid system;
+- **Dirichlet-multinomial and MVKD** against the reference values, and runs of both on Enron (pooled known texts, closed-set attribution, a hybrid system);
 - **end-to-end runs** of the executable presets on the Enron corpus and on simulated data. These check reproducibility, author-disjoint splits, detection of leakage, pooled known material and closed-set attribution;
 - **the knowledge base and rules**: every option has a lay and a technical explanation and cites only references that exist;
 - **the state store**: history, undo and redo, results going stale, the workflow steps, and reading files and saved workspaces from earlier versions of the tool.
@@ -158,7 +163,7 @@ Parsing happens entirely in the browser.
 ## 8. Build and deployment
 
 - `npm run build` type-checks the code, then produces a static `dist/` folder: 68 files, 11 MB in total, most of it fonts, the corpus and the tagger.
-- The main script is 621 kB (198 kB compressed), the worker script 92 kB (32 kB compressed), the tagger 3.8 MB (1.0 MB compressed, loaded only when needed), and the stylesheet 66 kB (16 kB compressed).
+- The main script is 652 kB (210 kB compressed), the worker script 106 kB (36 kB compressed), the tagger 3.8 MB (1.0 MB compressed, loaded only when needed), and the stylesheet 66 kB (16 kB compressed).
 - File names carry content hashes, so browsers never use an outdated file.
 - Vite's relative base path (`./`) lets the build run from any folder.
 - **Hosting:** an Apache web server (GoDaddy shared hosting), in the folder `public_html/likelihood-rat/`, uploaded by FTPS (FTP over TLS).

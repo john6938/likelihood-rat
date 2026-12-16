@@ -140,14 +140,14 @@ How numbers become likelihood ratios.
 | Option | Status | Summary |
 |---|---|---|
 | Poisson model | executable | Feature counts follow Poisson distributions with author-specific (Hp) or population (Hd) rates. |
-| Dirichlet-multinomial model | described only | A count model that allows an author’s texts to vary more than Poisson/multinomial models allow. |
-| Multivariate kernel density (MVKD) | described only | Two-level model of continuous features: within-author normal, between-author kernel density. |
+| Dirichlet-multinomial model | executable | A count model that allows an author’s texts to vary more than Poisson or multinomial models allow (overdispersion). |
+| Multivariate kernel density (MVKD) | executable | Two-level model of a few continuous measurements: normal variation within an author, a kernel density of author means between authors. |
 | LambdaG (grammar-model LR) | executable | Compares how well a language model of the known author’s grammar and models of other authors’ grammar predict the questioned text. |
 | Cosine similarity | executable | The cosine of the angle between two feature vectors: 1 = same direction. |
 | Euclidean distance | executable | Straight-line distance between two feature vectors: 0 = identical. |
 | Manhattan distance | executable | Sum of absolute differences between feature values: 0 = identical. |
 
-Parameters: `lambdag.noise` (POSNoise, default tagged); `lambdag.n` (Grammar model order N, default 10); `lambdag.r` (Reference models r, default 30); `poisson.c` (Shrinkage (pseudo-units), default 100).
+Parameters: `lambdag.noise` (POSNoise, default tagged); `lambdag.n` (Grammar model order N, default 10); `lambdag.r` (Reference models r, default 30); `mvkd.p` (MVKD features p, default 10); `dm.c` (Known-text weight c, default 1); `poisson.c` (Shrinkage (pseudo-units), default 100).
 
 ### 9. LR estimation
 
@@ -231,6 +231,8 @@ Parameters: `bootstrap.reps` (Bootstrap replicates, default 200).
 | Grammar-model LR: LambdaG (after Nini et al. 2024) | published | Texts reduced to grammar by POSNoise; n-gram grammar models (N = 10) of the known author and of 30 reference samples; λG calibrated by logistic regression. |
 | Conventional score-based system | conventional | Character 3-grams, relative frequencies, cosine similarity, logistic-regression calibration. |
 | Conventional feature-based system | conventional | Function-word counts, Poisson model, logistic-regression calibration. |
+| Feature-based system with overdispersion | conventional | Function-word counts, Dirichlet-multinomial model (texts by one author may vary), logistic-regression calibration. |
+| Feature-based system with MVKD | conventional | Standardised rates of the 10 most frequent function words, multivariate kernel density model, logistic-regression calibration. |
 | Hybrid system with logistic-regression fusion | conventional | Function words and punctuation: a Poisson subsystem and a cosine subsystem, fused on calibration pairs. Conceptually similar to fused systems such as Ishihara (2017), not a reproduction. |
 | A methodologically problematic system | problematic | For exploration: contains an invalid combination and several weaknesses. Find and fix them. |
 
@@ -262,10 +264,12 @@ APA 7th edition. All entries are marked unchecked until verified against the ori
 - Ishihara, S. (2021). Score-based likelihood ratios for linguistic text evidence with a bag-of-words model. *Forensic Science International, 327*, Article 110980. https://doi.org/10.1016/j.forsciint.2021.110980 (key `ishihara2021`)
 - Klimt, B., & Yang, Y. (2004). The Enron corpus: A new dataset for email classification research. In *Machine learning: ECML 2004 (Lecture Notes in Computer Science, Vol. 3201)* (pp. 217–226). Springer. https://doi.org/10.1007/978-3-540-30115-8_22 (key `klimt2004`)
 - Kneser, R., & Ney, H. (1995). Improved backing-off for M-gram language modeling. In *1995 International Conference on Acoustics, Speech, and Signal Processing (ICASSP-95)* (pp. 181–184). IEEE. https://doi.org/10.1109/ICASSP.1995.479394 (key `kneser1995`)
+- Madsen, R. E., Kauchak, D., & Elkan, C. (2005). Modeling word burstiness using the Dirichlet distribution. In *Proceedings of the 22nd International Conference on Machine Learning (ICML 2005)* (pp. 545–552). Association for Computing Machinery. https://doi.org/10.1145/1102351.1102420 (key `madsen2005`)
 - Marquis, R., Biedermann, A., Cadola, L., Champod, C., Gueissaz, L., Massonnet, G., Mazzella, W. D., Taroni, F., & Hicks, T. (2016). Discussion on how to implement a verbal scale in a forensic laboratory: Benefits, pitfalls and suggestions to avoid misunderstandings. *Science & Justice, 56*(5), 364–370. https://doi.org/10.1016/j.scijus.2016.05.009 (key `marquis2016`)
 - Martin, A., Doddington, G., Kamm, T., Ordowski, M., & Przybocki, M. (1997). The DET curve in assessment of detection task performance. In *Proceedings of the 5th European Conference on Speech Communication and Technology (Eurospeech 1997)* (pp. 1895–1898). ISCA. https://doi.org/10.21437/Eurospeech.1997-504 (key `martin1997`)
 - Martire, K. A., Kemp, R. I., Watkins, I., Sayle, M. A., & Newell, B. R. (2013). The expression and interpretation of uncertain forensic science evidence: Verbal equivalence, evidence strength, and the weak evidence effect. *Law and Human Behavior, 37*(3), 197–207. https://doi.org/10.1037/lhb0000027 (key `martire2013`)
 - Meuwly, D., Ramos, D., & Haraksim, R. (2017). A guideline for the validation of likelihood ratio methods used for forensic evidence evaluation. *Forensic Science International, 276*, 142–153. https://doi.org/10.1016/j.forsciint.2016.03.048 (key `meuwly2017`)
+- Minka, T. P. (2000). *Estimating a Dirichlet distribution*. https://tminka.github.io/papers/dirichlet/ (key `minka2000`)
 - Morrison, G. S. (2011). Measuring the validity and reliability of forensic likelihood-ratio systems. *Science & Justice, 51*(3), 91–98. https://doi.org/10.1016/j.scijus.2011.03.002 (key `morrison2011`)
 - Morrison, G. S. (2013). Tutorial on logistic-regression calibration and fusion: Converting a score to a likelihood ratio. *Australian Journal of Forensic Sciences, 45*(2), 173–197. https://doi.org/10.1080/00450618.2012.733025 (key `morrison2013`)
 - Morrison, G. S., & Enzinger, E. (2016). What should a forensic practitioner’s likelihood ratio be? *Science & Justice, 56*(5), 374–379. https://doi.org/10.1016/j.scijus.2016.05.007 (key `morrison2016`)

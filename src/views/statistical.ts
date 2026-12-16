@@ -29,7 +29,7 @@ function empirical(c: ViewCtx): HTMLElement {
   const [lo, hi] = range(inputs);
   if (probeKey !== r.key || probe === null) { probeKey = r.key; probe = r.case ? (arch === 'score' ? r.case.score! : r.case.uncalibratedLnLR!) : (lo + hi) / 2; }
   const x = Math.min(hi, Math.max(lo, probe));
-  const xName = arch === 'score' ? (r.higherIsSimilar ? 'Similarity score' : 'Distance score (lower = more similar)') : arch === 'feature' ? (r.lambdaG ? 'λG (uncalibrated ln LR, LambdaG)' : 'Uncalibrated ln LR (Poisson)') : 'Feature-subsystem ln LR (input 1 of 2)';
+  const xName = arch === 'score' ? (r.higherIsSimilar ? 'Similarity score' : 'Distance score (lower = more similar)') : arch === 'feature' ? (r.lambdaG ? 'λG (uncalibrated ln LR, LambdaG)' : `Uncalibrated ln LR (${r.dm ? 'Dirichlet-multinomial' : r.mvkd ? 'MVKD' : 'Poisson'})`) : 'Feature-subsystem ln LR (input 1 of 2)';
   const badge = c.cfg.data.mode as 'simulation' | 'empirical';
 
   // 1. Same- vs different-author distributions of the calibration inputs.

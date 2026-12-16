@@ -6,7 +6,7 @@ Severity: **hard** = invalid, blocks execution; **soft** = questionable, needs j
 
 | Rule | Description |
 |---|---|
-| `poisson-needs-counts` | A Poisson model requires non-negative integer counts. (In a hybrid system the Poisson branch reads raw counts directly; the representation applies to the score branch.) |
+| `poisson-needs-counts` | Count models (Poisson, Dirichlet-multinomial) require non-negative integer counts. (In a hybrid system the count model reads raw counts directly; the representation applies to the score branch.) |
 | `architecture-model-match` | Each architecture needs the matching kind of model: feature-level modelling (feature-based), comparison scoring (score-based), or one of each (hybrid). |
 | `score-is-not-lr` | A similarity score cannot be used directly as a likelihood ratio. |
 | `hybrid-needs-fusion` | A hybrid system needs a fusion procedure. |
@@ -15,6 +15,8 @@ Severity: **hard** = invalid, blocks execution; **soft** = questionable, needs j
 | `performance-needs-cllr-or-eer` | Evaluation needs at least one numerical metric. |
 | `validation-leakage` | Evaluating on calibration data leaks information and gives optimistic results. |
 | `poisson-assumptions` | Poisson models assume independence and no overdispersion. |
+| `mvkd-continuous` | MVKD assumes continuous, roughly normal measurements. |
+| `mvkd-dimensions` | MVKD needs few features compared with the number of training authors. |
 | `lambdag-calibration` | λG is an uncalibrated log LR that grows with text length. |
 | `lambdag-own-input` | LambdaG reads the texts itself; feature and representation choices do not affect it. |
 | `tagger-english` | The part-of-speech tagger is trained on English. |

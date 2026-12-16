@@ -8,7 +8,9 @@ import { modeBadge } from '../ui/charts';
 import type { ViewCtx } from './context';
 import calibrateSrc from '../compute/calibrate.ts?raw';
 import metricsSrc from '../compute/metrics.ts?raw';
+import dirichletSrc from '../compute/dirichlet.ts?raw';
 import lambdagSrc from '../compute/lambdag.ts?raw';
+import mvkdSrc from '../compute/mvkd.ts?raw';
 import poissonSrc from '../compute/poisson.ts?raw';
 import representSrc from '../compute/represent.ts?raw';
 import scoreSrc from '../compute/score.ts?raw';
@@ -20,6 +22,8 @@ export const SOURCES: Record<string, { file: string; src: string; tests: string 
   represent: { file: 'src/compute/represent.ts', src: representSrc, tests: 'tests/compute.test.ts › representations (TF-IDF vs scikit-learn)' },
   score: { file: 'src/compute/score.ts', src: scoreSrc, tests: 'tests/compute.test.ts › distances (vs numpy)' },
   poisson: { file: 'src/compute/poisson.ts', src: poissonSrc, tests: 'tests/compute.test.ts › Poisson LR (vs scipy)' },
+  dm: { file: 'src/compute/dirichlet.ts', src: dirichletSrc, tests: 'tests/featuremodels.test.ts › Dirichlet-multinomial (vs scipy.stats.dirichlet_multinomial)' },
+  mvkd: { file: 'src/compute/mvkd.ts', src: mvkdSrc, tests: 'tests/featuremodels.test.ts › MVKD (vs the factored formula of Aitken & Lucy 2004)' },
   lambdag: { file: 'src/compute/lambdag.ts', src: lambdagSrc, tests: 'tests/lambdag.test.ts › Kneser-Ney grammar models and λG (vs a Python transcription of the paper’s equations)' },
   calibrate: { file: 'src/compute/calibrate.ts', src: calibrateSrc, tests: 'tests/compute.test.ts › logistic regression (vs scikit-learn), KDE and Gaussian (vs scipy), PAV' },
   metrics: { file: 'src/compute/metrics.ts', src: metricsSrc, tests: 'tests/compute.test.ts › Cllr, Cllr min, EER, AUC (vs numpy/scikit-learn)' },
@@ -46,6 +50,7 @@ const FUNCS: Record<string, string[]> = {
   bg: ['fitPoissonBackground'], fmodel: ['poissonLnLR'], score: ['cosine', 'euclidean', 'manhattan'],
   fit: ['fitLogistic', 'fitKde', 'fitGaussian'], lr: ['logisticLnLR', 'kdeLnLR', 'gaussianLnLR'], metrics: ['cllr', 'minCllr', 'eer', 'tippett'],
   corpus: ['splitAuthors', 'makePairs'],
+  'dm:bg': ['fitDirichletMultinomial'], 'dm:fmodel': ['dmLnLR'], 'mvkd:bg': ['fitMvkd'], 'mvkd:fmodel': ['mvkdLnLR'],
   'lambdag:bg': ['fitNgram', 'referenceModels', 'sampleSentences'], 'lambdag:fmodel': ['lnProb', 'scoreLambdaG'],
 };
 
@@ -129,6 +134,23 @@ export function pythonSketch(c: ViewCtx): string {
     '    G_A = kneser_ney(noise(k), N, D=0.75)',
     '    refs = [kneser_ney(sample(pool, len(noise(k))), N, D=0.75) for _ in range(r)]',
     '    return sum(np.log(G_A.p(t, ctx)) - np.mean([np.log(G.p(t, ctx)) for G in refs]) for t, ctx in tokens(noise(q), N))');
+  else if ((a === 'feature' || a === 'hybrid') && has(cfg, 'modelling', 'dirichlet-multinomial')) L.push(
+    'from scipy.stats import dirichlet_multinomial as DM',
+    'cats = lambda x, t: np.append(x[t], units(x, t) - x[t].sum())   # one feature type, plus an “other” bin',
+    'alpha = {t: fit_precision(X[train], t) * pooled_proportions(X[train], t) for t in types}   # s·μ, s by maximum likelihood',
+    `def dm_lnlr(q, k, c=${param(cfg, 'modelling', 'dm.c')}):`,
+    '    return sum(DM.logpmf(cats(q, t), alpha[t] + c * cats(k, t), cats(q, t).sum()) - DM.logpmf(cats(q, t), alpha[t], cats(q, t).sum()) for t in types)');
+  else if ((a === 'feature' || a === 'hybrid') && has(cfg, 'modelling', 'mvkd')) L.push(
+    `p = ${param(cfg, 'modelling', 'mvkd.p')}   # MVKD (Aitken & Lucy 2004) on the p most frequent features`,
+    'top = np.argsort(-rel(X[train]).mean(0), kind="stable")[:p]',
+    'U, C, means, h = mvkd_fit(V[train][:, top], author[train])   # within/between covariance, author means, bandwidth',
+    'from scipy.stats import multivariate_normal as N',
+    'def mvkd_lnlr(yk, nk, yq, nq=1):',
+    '    Dk, Dq, B = U / nk, U / nq, h * h * C',
+    '    J = np.block([[Dk + B, B], [B, Dq + B]])',
+    '    num = np.mean([N.pdf(np.r_[yk, yq], np.r_[m, m], J) for m in means])',
+    '    den = np.mean([N.pdf(yk, m, Dk + B) for m in means]) * np.mean([N.pdf(yq, m, Dq + B) for m in means])',
+    '    return np.log(num / den)');
   else if (a === 'feature' || a === 'hybrid') L.push('mu = (X[train].sum(0) + 0.5) / (units(train).sum(0) + 1)', `def poisson_lnlr(q, nq, k, nk, c=${param(cfg, 'modelling', 'poisson.c')}):`, '    lam = (k + c * mu) / (nk + c)', '    return np.sum(q * np.log(lam / mu) - nq * (lam - mu))');
   if (sf) L.push(`score = ${sf === 'cosine' ? 'lambda x, y: x @ y / (np.linalg.norm(x) * np.linalg.norm(y))' : sf === 'euclidean' ? 'lambda x, y: np.linalg.norm(x - y)' : 'lambda x, y: np.abs(x - y).sum()'}`);
   L.push('ss_cal, ds_cal = pairs(cal)   # all same-author pairs; sampled different-author pairs');

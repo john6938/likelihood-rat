@@ -18,11 +18,11 @@ export const RULES: Rule[] = [
   // ------------------------------------------------------------------ hard constraints
   {
     id: 'poisson-needs-counts',
-    description: 'A Poisson model requires non-negative integer counts. (In a hybrid system the Poisson branch reads raw counts directly; the representation applies to the score branch.)',
-    check: (c) => arch(c) === 'feature' && has(c, 'modelling', 'poisson') && rep(c) && rep(c) !== 'counts' ? {
-      rule: 'poisson-needs-counts', severity: 'hard', decisions: ['modelling', 'representation'], options: ['poisson', rep(c)!],
-      title: 'Poisson model needs raw counts',
-      message: `A Poisson distribution gives probabilities to whole numbers (0, 1, 2, …). The chosen representation produces ${rep(c) === 'binary' ? '0/1 indicators that discard the counts' : 'continuous values'}, which have no Poisson probability.`,
+    description: 'Count models (Poisson, Dirichlet-multinomial) require non-negative integer counts. (In a hybrid system the count model reads raw counts directly; the representation applies to the score branch.)',
+    check: (c) => arch(c) === 'feature' && (has(c, 'modelling', 'poisson') || has(c, 'modelling', 'dirichlet-multinomial')) && rep(c) && rep(c) !== 'counts' ? {
+      rule: 'poisson-needs-counts', severity: 'hard', decisions: ['modelling', 'representation'], options: [has(c, 'modelling', 'poisson') ? 'poisson' : 'dirichlet-multinomial', rep(c)!],
+      title: has(c, 'modelling', 'poisson') ? 'Poisson model needs raw counts' : 'Dirichlet-multinomial model needs raw counts',
+      message: `A ${has(c, 'modelling', 'poisson') ? 'Poisson' : 'Dirichlet-multinomial'} distribution gives probabilities to whole numbers (0, 1, 2, …). The chosen representation produces ${rep(c) === 'binary' ? '0/1 indicators that discard the counts' : 'continuous values'}, which have no Poisson probability.`,
       suggestion: { decision: 'representation', option: 'counts', label: 'Use raw counts' },
     } : null,
   },
@@ -107,6 +107,25 @@ export const RULES: Rule[] = [
       title: est(c) === 'direct' ? 'Uncalibrated Poisson LRs are usually overstated' : 'Poisson assumptions',
       message: 'Features are treated as independent and counts as Poisson, but an author’s texts vary more than Poisson allows and features are correlated. Both make raw LRs too extreme.' + (est(c) === 'direct' ? ' Calibrating the output corrects much of this.' : ''),
       suggestion: est(c) === 'direct' ? { decision: 'estimation', option: 'logistic', label: 'Calibrate with logistic regression', replace: true } : undefined,
+    } : null,
+  },
+  {
+    id: 'mvkd-continuous',
+    description: 'MVKD assumes continuous, roughly normal measurements.',
+    check: (c) => has(c, 'modelling', 'mvkd') && ['counts', 'binary'].includes(rep(c) ?? '') ? {
+      rule: 'mvkd-continuous', severity: 'soft', decisions: ['modelling', 'representation'], options: ['mvkd', rep(c)!],
+      title: 'MVKD needs continuous measurements',
+      message: rep(c) === 'binary' ? 'Presence/absence values (0 or 1) are not normally distributed, so MVKD’s normal within-author model does not fit them.' : 'Raw counts depend on text length and are not continuous. MVKD works on rates: relative frequencies or z-scores.',
+      suggestion: { decision: 'representation', option: 'zscore', label: 'Use z-scores', replace: true },
+    } : null,
+  },
+  {
+    id: 'mvkd-dimensions',
+    description: 'MVKD needs few features compared with the number of training authors.',
+    check: (c) => has(c, 'modelling', 'mvkd') && c.data.mode === 'empirical' && c.data.corpus === 'enron' && param<number>(c, 'modelling', 'mvkd.p') > Math.round(120 * c.data.split[0]) / 4 ? {
+      rule: 'mvkd-dimensions', severity: 'soft', decisions: ['modelling', 'validation'], options: ['mvkd'],
+      title: 'Many MVKD features for the training authors',
+      message: `MVKD estimates two ${param<number>(c, 'modelling', 'mvkd.p')} × ${param<number>(c, 'modelling', 'mvkd.p')} covariance matrices from about ${Math.round(120 * c.data.split[0])} training authors. With this many features they are poorly estimated, and LRs become unstable.`,
     } : null,
   },
   {
