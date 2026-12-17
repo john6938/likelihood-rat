@@ -2,23 +2,19 @@
 
 ## To verify (project lead)
 
-- [x] **All references** in `src/kb/references.ts` (listed in [knowledge-base.md](knowledge-base.md)): checked by the project lead on 15 December 2026, all marked `checked: true`. New entries start as "to verify".
 - [ ] **Morrison's criticism of verbal scales** (`VERBAL_CRITICISM` in `src/kb/concepts.ts`): a draft summary in five points, plus a counterpoint. It now cites Morrison et al. (2025), "What is the best way to present likelihood ratios?" (key `morrison2025`). The summary itself still needs to be shown to Geoffrey Morrison.
 - [ ] **LambdaG**: now executable (16 December 2026), classified as feature-based. Confirm the classification with Andrea Nini, and check the description, formulas and the simplifications listed in the preset.
-- [x] **New references**: Halvani & Graner (2021), Kneser & Ney (1995), Chen & Goodman (1999), Minka (2000) and Madsen et al. (2005) checked by the project lead on 16 December 2026; all references are now marked `checked: true`.
 - [ ] **Dirichlet-multinomial and MVKD**: now executable (16 December 2026). Check the descriptions and formulas, and the two new conventional presets.
 - [ ] **Published presets**: check the summaries and listed simplifications against Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024). These could also be confirmed with Shunichi Ishihara and Andrea Nini.
 - [ ] **ENFSI verbal bands** (`ENFSI_BANDS`): check the wording against ENFSI (2015).
+- [ ] **Year of Nini et al.**: the reference entry has key `nini2024` but year 2026 (the journal version), while the docs, presets and code comments say "Nini et al. 2024" (the arXiv preprint). Decide which year to cite, then make the key, entry and docs agree.
 
 ## Open decisions (project lead)
 
-- [x] **LambdaG implementation**: both forms of POSNoise, with winkNLP as the tagger (default) and tagger-free (16 December 2026).
-- [x] **Dirichlet-multinomial model**: added, with fixed-set MVKD (16 December 2026).
 - [ ] **MVKD feature set**: fixed (the p most frequent features). PCA is a possible alternative (see Possible next steps).
-- [x] **Relabel "Character n"**: renamed "n-gram length" (16 December 2026).
 - [ ] **Old builds** at jb11.org/ratview and jb11.org/hood-rat: the project lead will delete them.
-- [x] **`reference list.docx`**: kept out of Git (`.gitignore`), and kept up to date with every reference the app cites (16 December 2026). New entries are in red until checked.
 - [ ] **`docs/tech-stack.md`**: update the version, date and sizes again if the software changes before the paper is submitted (last updated for v0.9.0, 16 December 2026).
+- [ ] **Results in `docs/evaluation.md`** (§3, measured 16 December 2026 at commit 33c1865): rerun them if the defaults (seed, split, pair cap, known material) or any model change before the paper is submitted.
 
 ## Methodological limitations
 
